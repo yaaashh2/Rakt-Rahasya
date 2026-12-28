@@ -1,70 +1,65 @@
-<div align="center">
-  <img src="https://via.placeholder.com/150/dc2626/ffffff?text=Rakt+Rahasya" alt="Rakt Rahasya Logo" width="150" height="150" />
-  <h1>🌸 Rakt Rahasya</h1>
-  <p><strong>A comprehensive menstrual health tracking and awareness application designed to empower women.</strong></p>
-</div>
+# Rakt Rahasya
 
-<br />
+**Track Your Cycle. Own Your Power.**
 
-## 📸 Screenshots
-
-*(Here are the screenshots of the beautiful UI of Rakt Rahasya)*
-
-<div align="center">
-  <img src="./screenshots/dashboard.png" alt="Dashboard View" width="400"/>
-  <img src="./screenshots/calendar.png" alt="Calendar View" width="400"/>
-  <br />
-  <img src="./screenshots/community.png" alt="Truth Circle Forum" width="400"/>
-  <img src="./screenshots/education.png" alt="Education Modules" width="400"/>
-</div>
+A responsive dark-themed menstrual health tracking, insights, and awareness web application built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, and an **Express + MongoDB** REST API.
 
 ---
 
-## ✨ Features
+## Screenshots
 
-- **📱 User Dashboard**: Track your current cycle day, next period countdown, and quick logging for moods.
-- **📅 Cycle Calendar**: A beautiful, interactive dark-mode calendar to view and edit daily logs.
-- **📝 Daily Logging**: Track flow intensity, symptoms, notes, and self-care activities intuitively.
-- **🤖 AI-Powered Insights**: Get personalized cycle predictions, fertility windows, and health recommendations.
-- **👥 Truth Circle (Community)**: An anonymous, supportive community forum for questions, tips, and discussions.
-- **📚 Education Center**: Interactive modules and resources covering menstrual hygiene, health, and stigma.
-- **📍 Local Resources**: Find nearby clinics, helplines, and support centers.
-- **🔔 Reminder System**: Stay on top of your cycle with timely notifications for periods, ovulation, and water intake.
-- **🌓 Dark Theme Design**: Built with a stunning dark theme featuring deep reds, charcoal greys, and soft pink accents.
+### Landing Page
+![Rakt Rahasya Landing Page](docs/landing.png)
 
----
+### Cycle Dashboard
+![Rakt Rahasya Dashboard](docs/dashboard.png)
 
-## 🛠️ Tech Stack
-
-### Frontend
-- **Framework**: [Next.js 14](https://nextjs.org/) (App Router)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-- **Animations**: [Framer Motion](https://www.framer.com/motion/)
-- **Icons**: [Lucide React](https://lucide.dev/)
-- **Charts**: [Recharts](https://recharts.org/)
-
-### Backend
-- **Server**: [Node.js](https://nodejs.org/) & [Express.js](https://expressjs.com/)
-- **Database**: [MongoDB](https://www.mongodb.com/) & Mongoose
-- **Authentication**: JWT & bcryptjs
+### Cycle Insights & Analytics
+![Rakt Rahasya Insights](docs/insights.png)
 
 ---
 
-## 🚀 Getting Started
+## Key Features
 
-Follow these instructions to set up the project locally on your machine.
+- **Landing & Onboarding (`/`, `/onboarding`)**: Guided 4-step introduction leading straight into profile setup or the dashboard.
+- **Dashboard (`/dashboard`)**: Cycle phase and day counter, next-period countdown, daily quick metrics (flow, mood, symptoms), interactive mood selector (`MoodTracker`), calendar preview, and mobile-first bottom navigation.
+- **Cycle Calendar (`/calendar`)**: Interactive monthly calendar (`CycleCalendar`) with per-day modal logging (`DayLogModal`) and recent log history.
+- **Daily Log (`/log`)**: Detailed logging for flow intensity, moods, physical symptoms, self-care activities, and notes.
+- **Insights & Analytics (`/insights`)**: Cycle regularity highlights and multi-series trend visualization powered by `recharts`.
+- **Education Hub (`/education`)**: Searchable and category-filtered educational modules and health tips.
+- **Truth Circle Community (`/community`)**: Supportive discussion board with topic tabs, search, and anonymous posting toggle.
+- **Reminders (`/reminders`)**: Active period, ovulation, hydration, and self-care reminders with toggle/delete controls.
+- **Resources & Helplines (`/resources`)**: Emergency helpline numbers (`108`, `181`) alongside categorized clinics and educational guides.
+- **Profile & Settings (`/profile`, `/settings`)**: Avatar selection, notification and privacy toggles, theme switching (`ThemeProvider`), and data controls.
+- **Backend REST API (`server/index.js`)**: Express + Mongoose API with `bcryptjs` password hashing and JWT authentication (`/api/auth/register`, `/api/auth/login`, `/api/user/profile`, `/api/cycle-logs`, `/api/community/posts`, `/api/resources`, `/api/education/modules`, `/api/insights`, `/api/health`).
+
+> **Note:** The frontend pages render interactively out of the box with built-in client state and sample cycle data; connect a MongoDB instance via `MONGODB_URI` when running the Express backend (`npm run server` / `npm run dev:full`) for persistent API storage.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS |
+| **UI & Charts** | Framer Motion, Lucide React, Recharts, React Hook Form, React Hot Toast |
+| **Backend** | Node.js, Express.js, Mongoose, MongoDB, JWT (`jsonwebtoken`), `bcryptjs`, `node-cron` |
+
+---
+
+## Getting Started
 
 ### Prerequisites
+- **Node.js** 18+
+- **npm**
+- **MongoDB** (optional, required only for `server/index.js` API persistence)
 
-- **Node.js**: Version 18 or higher
-- **MongoDB**: A running local MongoDB instance or a MongoDB Atlas cloud database string.
-
-### Installation Process
+### Installation
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-username/rakt-rahasya.git
-   cd rakt-rahasya
+   git clone https://github.com/yaaashh2/Rakt-Rahasya.git
+   cd Rakt-Rahasya
    ```
 
 2. **Install dependencies**
@@ -72,58 +67,70 @@ Follow these instructions to set up the project locally on your machine.
    npm install
    ```
 
-3. **Set up Environment Variables**
-   Create a `.env.local` file in the root directory by copying the example file:
+3. **Configure environment variables (optional for standalone UI)**
    ```bash
    cp env.example .env.local
    ```
-   
-   Update `.env.local` with your MongoDB connection string and JWT secrets. 
-   > **Note for Node.js 18+ Users**: If you are running MongoDB locally, make sure to use `127.0.0.1` instead of `localhost` to avoid IPv6 resolution errors:
-   > `MONGODB_URI=mongodb://127.0.0.1:27017/rakt-rahasya`
+   Variables defined in `env.example`:
+   ```env
+   MONGODB_URI=mongodb://localhost:27017/rakt-rahasya
+   JWT_SECRET=your-super-secret-jwt-key-here
+   NEXT_PUBLIC_API_URL=http://localhost:5000
+   ```
 
-4. **Start the Development Server**
-   Run the following command to start both the Next.js frontend and Express backend concurrently:
+4. **Run locally**
    ```bash
+   # Frontend only (http://localhost:3000)
+   npm run dev
+
+   # Backend API only (http://localhost:5000)
+   npm run server
+
+   # Both frontend and backend concurrently
    npm run dev:full
    ```
 
-5. **Open the Application**
-   - **Frontend**: Navigate to [http://localhost:3000](http://localhost:3000) in your browser.
-   - **Backend API**: Running on [http://localhost:5000](http://localhost:5000).
+### Verification & Production Build
 
----
-
-## 📁 Project Structure
-
-```text
-rakt-rahasya/
-├── app/                 # Next.js frontend pages & routing
-├── components/          # Reusable React components (UI, Forms, Layouts)
-├── server/              # Express backend API & database models
-│   └── index.js         # Entry point for backend
-├── types/               # TypeScript definitions
-└── public/              # Static assets
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+npm run start
 ```
 
 ---
 
-## 🤝 Contributing
+## Project Structure
 
-Contributions, issues, and feature requests are always welcome! 
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+```text
+Rakt-Rahasya/
+├── app/
+│   ├── calendar/          # Interactive cycle calendar
+│   ├── community/         # Truth Circle community feed
+│   ├── dashboard/         # Main cycle overview dashboard
+│   ├── education/         # Educational modules and tips
+│   ├── insights/          # Recharts cycle analytics
+│   ├── log/               # Daily symptom & flow logging
+│   ├── onboarding/        # 4-step welcome flow
+│   ├── profile/           # User profile and avatar selector
+│   ├── reminders/         # Cycle & wellness reminders
+│   ├── resources/         # Helplines and clinic resources
+│   ├── settings/          # Theme, notifications, and privacy settings
+│   ├── globals.css        # Global Tailwind styles
+│   ├── layout.tsx         # Root layout with ThemeProvider & Toaster
+│   └── page.tsx           # Landing page
+├── components/            # Shared UI components (CycleCalendar, DayLogModal, Logo, MoodTracker, QuickLog, ThemeProvider)
+├── docs/                  # Verified application screenshots
+├── server/
+│   └── index.js           # Express + Mongoose REST API
+├── types/                 # TypeScript type definitions
+├── env.example            # Environment variable template
+├── next.config.js         # Next.js configuration
+├── package.json           # Dependencies and npm scripts
+└── tailwind.config.js     # Tailwind CSS theme configuration
+```
 
 ---
 
-## 📄 License
-
-This project is licensed under the MIT License.
-
-<div align="center">
-  <p>Built with ❤️ to empower women's health</p>
-</div>
+Built by [Yash Chauhan](https://github.com/yaaashh2).
