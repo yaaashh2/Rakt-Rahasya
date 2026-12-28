@@ -290,7 +290,16 @@ export default function SettingsPage() {
             </button>
 
             <p className="text-xs text-[var(--ink-muted)] pt-2">
-              Built with care for women&apos;s health privacy and awareness.
+              Built by{' '}
+              <a
+                href="https://github.com/yaaashh2"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4 transition-colors"
+              >
+                Yash Chauhan
+              </a>{' '}
+              for women&apos;s health privacy and awareness.
             </p>
           </div>
         </div>

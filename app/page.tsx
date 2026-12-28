@@ -353,10 +353,18 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="border-t border-[color:var(--hairline)] py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Logo size="sm" />
             <span className="text-xs text-[var(--ink-muted)]">
-              Private cycle tracking and menstrual health awareness
+              Built by{' '}
+              <a
+                href="https://github.com/yaaashh2"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4 transition-colors"
+              >
+                Yash Chauhan
+              </a>
             </span>
           </div>
 
