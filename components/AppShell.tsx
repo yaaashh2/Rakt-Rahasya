@@ -159,6 +159,17 @@ export default function AppShell({ title, subtitle, action, children }: AppShell
               />
             </Link>
           )}
+          <p className="px-1 pt-2.5 text-[11px] text-[var(--ink-muted)]">
+            Built by{' '}
+            <a
+              href="https://github.com/yaaashh2"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[var(--ink-primary)] transition-colors"
+            >
+              Yash Chauhan
+            </a>
+          </p>
         </div>
       </aside>
 
