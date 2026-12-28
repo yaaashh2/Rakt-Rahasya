@@ -21,8 +21,9 @@ A dark-first (with light theme support) menstrual cycle companion built with **N
 
 ## Key Features
 
+- **Full-Stack Serverless API (`app/api/*`, `lib/db.ts`, `lib/models.ts`)**: Built-in Next.js App Router Route Handlers (`/api/health`, `/api/auth/register`, `/api/auth/login`, `/api/user/profile`, `/api/cycle-logs`, `/api/community/posts`, `/api/resources`, `/api/education/modules`, `/api/insights`) backed by a cached serverless Mongoose pool for MongoDB Atlas, while keeping `server/index.js` available for standalone local runs.
 - **Landing Hero & Cycle Dial (`/`, `/onboarding`)**: Asymmetric editorial landing page (`Instrument Serif` + `Instrument Sans` + `JetBrains Mono`) with a live interactive 28-day segmented cycle dial and a 4-step introduction flow.
-- **Authentication & Sync (`/login`, `/register`, `lib/api.ts`)**: Sign in or register against the Express backend (`POST /api/auth/login`, `POST /api/auth/register`) with JWT tokens and automatic browser-local fallback when running standalone without MongoDB.
+- **Authentication & Sync (`/login`, `/register`, `lib/api.ts`)**: Sign in or register via `/api/auth/login` and `/api/auth/register` with JWT tokens and automatic browser-local fallback when running without MongoDB.
 - **Cycle Dashboard (`/dashboard`)**: Compact `tabular-nums` KPI cards, 28-segment cycle sequence bar, upcoming cycle calendar strip, and live mood check-in synced via `/api/user/profile` and `/api/cycle-logs`.
 - **Cycle Calendar (`/calendar`)**: Interactive monthly grid (`CycleCalendar`) with modal logging (`DayLogModal`) and persisted recent log history.
 - **Daily Log (`/log`)**: Structured logging for flow intensity, mood, symptoms, self-care routines, and notes (`POST /api/cycle-logs` when signed in, `localStorage` fallback locally).
@@ -32,7 +33,7 @@ A dark-first (with light theme support) menstrual cycle companion built with **N
 - **Reminders (`/reminders`) & Support Resources (`/resources`)**: Notification schedules, emergency helpline quick dial (`108`, `181`), and verified Indian clinics and guides.
 - **Profile & Settings (`/profile`, `/settings`)**: Initials badge picker, editable cycle baseline (`PUT /api/user/profile`), CSV/JSON export, dark/light theme toggle (`ThemeProvider`), and notification/privacy controls.
 
-> **Backend & Database Note:** All frontend routes work immediately with local browser persistence. To persist data across sessions via `server/index.js`, start MongoDB and configure `MONGODB_URI` plus `NEXT_PUBLIC_API_URL` (and `FRONTEND_URL` on the API server if hosted on a separate domain).
+> **Backend & Database Note:** All frontend routes work immediately with local browser persistence. Set `MONGODB_URI` (for example your MongoDB Atlas cluster connection string) and `JWT_SECRET` in Vercel Environment Variables or `.env.local` to enable database persistence via the built-in Next.js `/api/*` routes. To use the standalone Express server (`server/index.js`) instead, set `NEXT_PUBLIC_API_URL=http://localhost:5000`.
 
 ---
 
@@ -72,10 +73,11 @@ A dark-first (with light theme support) menstrual cycle companion built with **N
    ```
    Variables defined in `env.example`:
    ```env
-   MONGODB_URI=mongodb://localhost:27017/rakt-rahasya
-   JWT_SECRET=your-super-secret-jwt-key-here
-   NEXT_PUBLIC_API_URL=http://localhost:5000
-   NEXT_PUBLIC_API_BASE_URL=http://localhost:5000
+   MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.example.mongodb.net/raktrahasya?retryWrites=true&w=majority
+   MONGODB_DB=raktrahasya
+   JWT_SECRET=replace-with-a-long-random-secret
+   NEXT_PUBLIC_API_URL=
+   NEXT_PUBLIC_API_BASE_URL=
    ```
 
 4. **Run locally**
@@ -107,6 +109,7 @@ npm run start
 ```text
 Rakt-Rahasya/
 ├── app/
+│   ├── api/               # Next.js serverless API routes (health, auth, profile, cycle-logs, community, education, resources, insights)
 │   ├── calendar/          # Interactive cycle calendar
 │   ├── community/         # Truth Circle community feed
 │   ├── dashboard/         # Main cycle overview dashboard
@@ -126,7 +129,10 @@ Rakt-Rahasya/
 ├── components/            # Shared UI components (AppShell, CycleCalendar, DayLogModal, Logo, MoodTracker, QuickLog, ThemeProvider)
 ├── docs/                  # Verified localhost application screenshots
 ├── lib/
-│   └── api.ts             # Express API client + local browser fallback helpers
+│   ├── api.ts             # Full-stack API client + local browser fallback helpers
+│   ├── auth.ts            # JWT verification and API error helpers
+│   ├── db.ts              # Cached serverless Mongoose connection helper
+│   └── models.ts          # Mongoose schemas and log normalizers
 ├── server/
 │   └── index.js           # Express + Mongoose REST API
 ├── types/                 # TypeScript type definitions
