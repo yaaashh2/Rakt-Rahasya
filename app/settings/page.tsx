@@ -1,10 +1,20 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowLeft, Settings, Bell, Shield, Globe, Download, Moon, Sun, Heart } from 'lucide-react'
-import Link from 'next/link'
+import { Download, Moon, Sun, Trash2 } from 'lucide-react'
+import toast from 'react-hot-toast'
+import AppShell from '@/components/AppShell'
 import { useTheme } from '@/components/ThemeProvider'
+import { getStoredLogs } from '@/lib/api'
+
+type NotificationKey =
+  | 'periodReminder'
+  | 'ovulationReminder'
+  | 'waterReminder'
+  | 'selfCareReminder'
+  | 'productRefillReminder'
+
+type PrivacyKey = 'anonymousMode' | 'dataSharing' | 'locationSharing'
 
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme()
@@ -14,269 +24,277 @@ export default function SettingsPage() {
     waterReminder: true,
     selfCareReminder: true,
     productRefillReminder: false,
-    reminderTime: '09:00'
+    reminderTime: '09:00',
   })
 
   const [privacy, setPrivacy] = useState({
     dataSharing: false,
     anonymousMode: true,
-    locationSharing: false
+    locationSharing: false,
   })
 
   const [language, setLanguage] = useState('en')
 
-  type NotificationKey = 'periodReminder' | 'ovulationReminder' | 'waterReminder' | 'selfCareReminder' | 'productRefillReminder'
-  type PrivacyKey = 'anonymousMode' | 'dataSharing' | 'locationSharing'
-
   const handleNotificationToggle = (key: NotificationKey) => {
-    setNotifications(prev => ({
+    setNotifications((prev) => ({
       ...prev,
-      [key]: !prev[key]
+      [key]: !prev[key],
     }))
   }
 
   const handlePrivacyToggle = (key: PrivacyKey) => {
-    setPrivacy(prev => ({
+    setPrivacy((prev) => ({
       ...prev,
-      [key]: !prev[key]
+      [key]: !prev[key],
     }))
   }
 
   const handleDataExport = () => {
-    // In a real app, this would generate and download a CSV file
-    console.log('Exporting data...')
+    const logs = getStoredLogs()
+    const payload = JSON.stringify({ logs, notifications, privacy, language }, null, 2)
+    const blob = new Blob([payload], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'rakt-rahasya-backup.json'
+    link.click()
+    URL.revokeObjectURL(url)
+    toast.success('Exported local backup')
   }
 
-  const handleDeleteAccount = () => {
-    // In a real app, this would show a confirmation modal
-    console.log('Deleting account...')
+  const handleClearLocalData = () => {
+    localStorage.removeItem('rakt_rahasya_logs')
+    localStorage.removeItem('rakt_rahasya_profile')
+    toast.success('Cleared locally stored browser logs')
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-crimson-900">
-      {/* Header */}
-      <div className="p-6 pb-4">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/dashboard" className="flex items-center space-x-2 text-charcoal-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-6 h-6" />
-            <span>Back</span>
-          </Link>
-          
-          <div className="flex items-center space-x-2">
-            <Settings className="w-6 h-6 text-crimson-500" />
-            <h1 className="text-2xl font-bold text-white">Settings</h1>
-          </div>
-          
-          <div className="w-20"></div>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="px-6 space-y-6 pb-20">
-        {/* Theme Settings */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="card-dark"
-        >
-          <h3 className="text-lg font-semibold text-white mb-4">Appearance</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-charcoal-700 rounded-lg">
-              <div className="flex items-center space-x-3">
-                {theme === 'dark' ? <Moon className="w-6 h-6 text-blue-400" /> : <Sun className="w-6 h-6 text-yellow-400" />}
+    <AppShell
+      title="Settings"
+      subtitle="Appearance, notification schedule, privacy controls, and local data"
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-6 space-y-6">
+          {/* Appearance */}
+          <div className="card-dark space-y-4">
+            <h2 className="text-base font-medium text-[var(--ink-primary)]">Appearance</h2>
+            <div className="flex items-center justify-between p-4 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)]">
+              <div className="flex items-center gap-3">
+                {theme === 'dark' ? (
+                  <Moon className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                ) : (
+                  <Sun className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                )}
                 <div>
-                  <div className="text-white font-medium">Theme</div>
-                  <div className="text-sm text-charcoal-400">
-                    {theme === 'dark' ? 'Dark mode' : 'Light mode'}
-                  </div>
+                  <p className="text-sm font-medium text-[var(--ink-primary)]">Color theme</p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    {theme === 'dark' ? 'Dark graphite' : 'Light paper'}
+                  </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={toggleTheme}
-                className="w-12 h-6 bg-crimson-600 rounded-full relative transition-colors"
+                aria-label="Toggle theme"
+                className={`w-10 h-5 rounded-full relative transition-colors duration-150 ${
+                  theme === 'dark' ? 'bg-[var(--accent-fill)]' : 'bg-[var(--ink-primary)]'
+                }`}
               >
-                <div className="w-5 h-5 bg-white rounded-full absolute right-0.5 top-0.5 transition-transform"></div>
+                <span
+                  className={`w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 transition-transform duration-150 ${
+                    theme === 'dark' ? 'right-1' : 'left-1'
+                  }`}
+                />
               </button>
             </div>
           </div>
-        </motion.div>
 
-        {/* Notification Settings */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="card-dark"
-        >
-          <h3 className="text-lg font-semibold text-white mb-4">Notifications</h3>
-          <div className="space-y-4">
+          {/* Notifications */}
+          <div className="card-dark space-y-3">
+            <h2 className="text-base font-medium text-[var(--ink-primary)]">Notifications</h2>
             {([
-              { key: 'periodReminder', label: 'Period Reminders', description: 'Get notified before your period starts' },
-              { key: 'ovulationReminder', label: 'Ovulation Alerts', description: 'Know when you\'re most fertile' },
-              { key: 'waterReminder', label: 'Water Reminders', description: 'Stay hydrated throughout the day' },
-              { key: 'selfCareReminder', label: 'Self-Care Prompts', description: 'Gentle reminders to take care of yourself' },
-              { key: 'productRefillReminder', label: 'Product Refill Alerts', description: 'Reminders to restock period products' }
+              {
+                key: 'periodReminder',
+                label: 'Period reminders',
+                description: 'Notify before expected period start',
+              },
+              {
+                key: 'ovulationReminder',
+                label: 'Ovulation alerts',
+                description: 'Highlight predicted fertile days',
+              },
+              {
+                key: 'waterReminder',
+                label: 'Hydration prompts',
+                description: 'Daily water reminder',
+              },
+              {
+                key: 'selfCareReminder',
+                label: 'Rest & care prompts',
+                description: 'Evening check-in alerts',
+              },
+              {
+                key: 'productRefillReminder',
+                label: 'Supply restock alerts',
+                description: 'Reminder to check menstrual supplies',
+              },
             ] as const).map((setting) => (
-              <div key={setting.key} className="flex items-center justify-between p-4 bg-charcoal-700 rounded-lg">
+              <div
+                key={setting.key}
+                className="flex items-center justify-between p-3.5 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)]"
+              >
                 <div>
-                  <div className="text-white font-medium">{setting.label}</div>
-                  <div className="text-sm text-charcoal-400">{setting.description}</div>
+                  <p className="text-sm font-medium text-[var(--ink-primary)]">{setting.label}</p>
+                  <p className="text-xs text-[var(--ink-muted)]">{setting.description}</p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => handleNotificationToggle(setting.key)}
-                  className={`w-12 h-6 rounded-full relative transition-colors ${
-                    notifications[setting.key] 
-                      ? 'bg-crimson-600' 
-                      : 'bg-charcoal-600'
+                  aria-label={`Toggle ${setting.label}`}
+                  className={`w-10 h-5 rounded-full relative transition-colors duration-150 ${
+                    notifications[setting.key]
+                      ? 'bg-[var(--accent-fill)]'
+                      : 'bg-[var(--bg-raised)] border border-[color:var(--hairline-strong)]'
                   }`}
                 >
-                  <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-transform ${
-                    notifications[setting.key] 
-                      ? 'right-0.5' 
-                      : 'left-0.5'
-                  }`}></div>
+                  <span
+                    className={`w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 transition-transform duration-150 ${
+                      notifications[setting.key] ? 'right-1' : 'left-1'
+                    }`}
+                  />
                 </button>
               </div>
             ))}
 
-            <div className="p-4 bg-charcoal-700 rounded-lg">
-              <div className="text-white font-medium mb-2">Reminder Time</div>
+            <div className="pt-2">
+              <label className="text-xs text-[var(--ink-secondary)] block mb-1.5">
+                Preferred reminder time
+              </label>
               <input
                 type="time"
                 value={notifications.reminderTime}
-                onChange={(e) => setNotifications(prev => ({ ...prev, reminderTime: e.target.value }))}
-                className="w-full p-3 bg-charcoal-800 border border-charcoal-600 rounded-lg text-white focus:outline-none focus:border-crimson-500"
+                onChange={(e) =>
+                  setNotifications((prev) => ({ ...prev, reminderTime: e.target.value }))
+                }
+                className="input-surface font-mono tabular-nums"
               />
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Privacy Settings */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="card-dark"
-        >
-          <h3 className="text-lg font-semibold text-white mb-4">Privacy & Security</h3>
-          <div className="space-y-4">
+        <div className="lg:col-span-6 space-y-6">
+          {/* Privacy */}
+          <div className="card-dark space-y-3">
+            <h2 className="text-base font-medium text-[var(--ink-primary)]">Privacy &amp; security</h2>
             {([
-              { key: 'anonymousMode', label: 'Anonymous Mode', description: 'Post anonymously in community features' },
-              { key: 'dataSharing', label: 'Data Sharing', description: 'Allow anonymized data for research and improvements' },
-              { key: 'locationSharing', label: 'Location Sharing', description: 'Share location for local resource recommendations' }
+              {
+                key: 'anonymousMode',
+                label: 'Anonymous mode',
+                description: 'Hide identity when posting in Truth Circle',
+              },
+              {
+                key: 'dataSharing',
+                label: 'Anonymized insights sharing',
+                description: 'Contribute de-identified patterns to research',
+              },
+              {
+                key: 'locationSharing',
+                label: 'Regional resource lookup',
+                description: 'Prefer nearby clinic listings in Resources',
+              },
             ] as const).map((setting) => (
-              <div key={setting.key} className="flex items-center justify-between p-4 bg-charcoal-700 rounded-lg">
+              <div
+                key={setting.key}
+                className="flex items-center justify-between p-3.5 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)]"
+              >
                 <div>
-                  <div className="text-white font-medium">{setting.label}</div>
-                  <div className="text-sm text-charcoal-400">{setting.description}</div>
+                  <p className="text-sm font-medium text-[var(--ink-primary)]">{setting.label}</p>
+                  <p className="text-xs text-[var(--ink-muted)]">{setting.description}</p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => handlePrivacyToggle(setting.key)}
-                  className={`w-12 h-6 rounded-full relative transition-colors ${
-                    privacy[setting.key] 
-                      ? 'bg-crimson-600' 
-                      : 'bg-charcoal-600'
+                  aria-label={`Toggle ${setting.label}`}
+                  className={`w-10 h-5 rounded-full relative transition-colors duration-150 ${
+                    privacy[setting.key]
+                      ? 'bg-[var(--accent-fill)]'
+                      : 'bg-[var(--bg-raised)] border border-[color:var(--hairline-strong)]'
                   }`}
                 >
-                  <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-transform ${
-                    privacy[setting.key] 
-                      ? 'right-0.5' 
-                      : 'left-0.5'
-                  }`}></div>
+                  <span
+                    className={`w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 transition-transform duration-150 ${
+                      privacy[setting.key] ? 'right-1' : 'left-1'
+                    }`}
+                  />
                 </button>
               </div>
             ))}
           </div>
-        </motion.div>
 
-        {/* Language Settings */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="card-dark"
-        >
-          <h3 className="text-lg font-semibold text-white mb-4">Language</h3>
-          <div className="space-y-3">
-            {[
-              { code: 'en', label: 'English', flag: '🇺🇸' },
-              { code: 'hi', label: 'हिंदी', flag: '🇮🇳' }
-            ].map((lang) => (
-              <button
-                key={lang.code}
-                onClick={() => setLanguage(lang.code)}
-                className={`w-full p-4 rounded-lg text-left transition-all ${
-                  language === lang.code
-                    ? 'bg-crimson-600/20 border-2 border-crimson-500'
-                    : 'bg-charcoal-700 hover:bg-charcoal-600 border-2 border-transparent'
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <span className="text-2xl">{lang.flag}</span>
-                  <span className="text-white font-medium">{lang.label}</span>
-                </div>
-              </button>
-            ))}
+          {/* Language */}
+          <div className="card-dark space-y-3">
+            <h2 className="text-base font-medium text-[var(--ink-primary)]">Language</h2>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { code: 'en', label: 'English', tag: 'EN' },
+                { code: 'hi', label: 'Hindi', tag: 'HI' },
+              ].map((lang) => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => setLanguage(lang.code)}
+                  className={`p-3.5 rounded-lg border text-left flex items-center gap-3 transition-colors duration-150 ${
+                    language === lang.code
+                      ? 'bg-[var(--bg-raised)] border-[color:var(--accent)]'
+                      : 'bg-[var(--bg-deep)] border-[color:var(--hairline)] hover:border-[color:var(--hairline-strong)]'
+                  }`}
+                >
+                  <span className="text-xs font-mono text-[var(--ink-muted)]">{lang.tag}</span>
+                  <span className="text-sm font-medium text-[var(--ink-primary)]">{lang.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
-        </motion.div>
 
-        {/* Data Management */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="card-dark"
-        >
-          <h3 className="text-lg font-semibold text-white mb-4">Data Management</h3>
-          <div className="space-y-3">
+          {/* Data Management */}
+          <div className="card-dark space-y-3">
+            <h2 className="text-base font-medium text-[var(--ink-primary)]">Data management</h2>
             <button
+              type="button"
               onClick={handleDataExport}
-              className="w-full p-4 bg-charcoal-700 hover:bg-charcoal-600 rounded-lg flex items-center justify-between transition-colors"
+              className="w-full p-3.5 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)] hover:border-[color:var(--hairline-strong)] flex items-center justify-between transition-colors"
             >
-              <div className="flex items-center space-x-3">
-                <Download className="w-6 h-6 text-green-400" />
+              <div className="flex items-center gap-3 text-left">
+                <Download className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
                 <div>
-                  <div className="text-white font-medium">Export Data</div>
-                  <div className="text-sm text-charcoal-400">Download your cycle data as CSV</div>
+                  <p className="text-sm font-medium text-[var(--ink-primary)]">Export JSON</p>
+                  <p className="text-xs text-[var(--ink-muted)]">Download stored cycle records</p>
                 </div>
               </div>
-              <ArrowLeft className="w-5 h-5 text-charcoal-400 rotate-180" />
             </button>
 
             <button
-              onClick={handleDeleteAccount}
-              className="w-full p-4 bg-red-600/20 hover:bg-red-600/30 rounded-lg flex items-center justify-between transition-colors border border-red-500/30"
+              type="button"
+              onClick={handleClearLocalData}
+              className="w-full p-3.5 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)] hover:border-[color:var(--accent)] flex items-center justify-between transition-colors"
             >
-              <div className="flex items-center space-x-3">
-                <Heart className="w-6 h-6 text-red-400" />
+              <div className="flex items-center gap-3 text-left">
+                <Trash2 className="w-4 h-4 text-[var(--accent)]" strokeWidth={1.5} />
                 <div>
-                  <div className="text-white font-medium">Delete Account</div>
-                  <div className="text-sm text-charcoal-400">Permanently delete your account and data</div>
+                  <p className="text-sm font-medium text-[var(--ink-primary)]">Clear browser data</p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Remove locally saved logs and settings
+                  </p>
                 </div>
               </div>
-              <ArrowLeft className="w-5 h-5 text-charcoal-400 rotate-180" />
             </button>
-          </div>
-        </motion.div>
 
-        {/* App Information */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="card-dark text-center"
-        >
-          <div className="w-16 h-16 bg-gradient-to-br from-crimson-500 to-softPink-500 rounded-full mx-auto mb-4 flex items-center justify-center">
-            <Heart className="w-8 h-8 text-white" />
+            <p className="text-xs text-[var(--ink-muted)] pt-2">
+              Built with care for women&apos;s health privacy and awareness.
+            </p>
           </div>
-          <h3 className="text-lg font-semibold text-white mb-2">Rakt Rahasya</h3>
-          <p className="text-charcoal-400 text-sm mb-4">Version 1.0.0</p>
-          <p className="text-charcoal-300 text-sm">
-            Built with love for women&apos;s health and empowerment. 
-            Your privacy and wellbeing are our top priorities.
-          </p>
-        </motion.div>
+        </div>
       </div>
-    </div>
+    </AppShell>
   )
 }

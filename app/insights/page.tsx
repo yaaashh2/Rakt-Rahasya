@@ -1,316 +1,356 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowLeft, TrendingUp, Calendar, Heart, Lightbulb, AlertCircle, CheckCircle } from 'lucide-react'
-import Link from 'next/link'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
+import { Calendar, CheckCircle2, HeartPulse, Lightbulb, TrendingUp } from 'lucide-react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import AppShell from '@/components/AppShell'
+
+const cycleData = [
+  { day: 'Day 1', flow: 3, mood: 2, symptoms: 1 },
+  { day: 'Day 2', flow: 3, mood: 3, symptoms: 2 },
+  { day: 'Day 3', flow: 2, mood: 4, symptoms: 1 },
+  { day: 'Day 4', flow: 2, mood: 4, symptoms: 0 },
+  { day: 'Day 5', flow: 1, mood: 5, symptoms: 0 },
+  { day: 'Day 6', flow: 0, mood: 4, symptoms: 0 },
+  { day: 'Day 7', flow: 0, mood: 3, symptoms: 0 },
+]
+
+const moodData = [
+  { mood: 'Happy', count: 12 },
+  { mood: 'Calm', count: 8 },
+  { mood: 'Energetic', count: 6 },
+  { mood: 'Tired', count: 4 },
+  { mood: 'Anxious', count: 2 },
+]
+
+const insights = [
+  {
+    title: 'Cycle regularity',
+    description: 'Cycles stayed consistent at 28 days across the last 3 recorded periods',
+    tag: 'Regular',
+  },
+  {
+    title: 'Cramp pattern',
+    description: 'Mild cramps typically appear on cycle days 1 and 2 during peak flow',
+    tag: 'Observed',
+  },
+  {
+    title: 'Follicular mood lift',
+    description: 'Mood scores rise steadily between days 3 and 6',
+    tag: 'Trend',
+  },
+  {
+    title: 'Sleep hygiene',
+    description: 'Resting earlier during the luteal phase correlates with fewer fatigue logs',
+    tag: 'Tip',
+  },
+]
+
+const predictions = [
+  { title: 'Next period', date: 'January 28', confidence: 85, offset: 'In 23 days' },
+  { title: 'Ovulation window', date: 'January 14–16', confidence: 78, offset: 'In 9 days' },
+  { title: 'Fertile window', date: 'January 12–18', confidence: 82, offset: 'In 7 days' },
+]
+
+const commonSymptoms = [
+  { symptom: 'Cramps', frequency: 85, severity: 'Mild' },
+  { symptom: 'Mood swings', frequency: 70, severity: 'Moderate' },
+  { symptom: 'Fatigue', frequency: 60, severity: 'Mild' },
+  { symptom: 'Bloating', frequency: 45, severity: 'Mild' },
+]
 
 export default function InsightsPage() {
-  const [activeTab, setActiveTab] = useState('overview')
-
-  // Mock data for charts
-  const cycleData = [
-    { day: 1, flow: 3, mood: 2, symptoms: 1 },
-    { day: 2, flow: 3, mood: 3, symptoms: 2 },
-    { day: 3, flow: 2, mood: 4, symptoms: 1 },
-    { day: 4, flow: 2, mood: 4, symptoms: 0 },
-    { day: 5, flow: 1, mood: 5, symptoms: 0 },
-    { day: 6, flow: 0, mood: 4, symptoms: 0 },
-    { day: 7, flow: 0, mood: 3, symptoms: 0 },
-  ]
-
-  const moodData = [
-    { mood: 'Happy', count: 12, color: '#fbbf24' },
-    { mood: 'Calm', count: 8, color: '#10b981' },
-    { mood: 'Energetic', count: 6, color: '#f59e0b' },
-    { mood: 'Tired', count: 4, color: '#8b5cf6' },
-    { mood: 'Anxious', count: 2, color: '#ef4444' },
-  ]
-
-  const insights = [
-    {
-      type: 'pattern',
-      title: 'Cycle Regularity',
-      description: 'Your cycles have been consistent at 28 days for the past 3 months',
-      icon: <CheckCircle className="w-6 h-6 text-green-400" />,
-      severity: 'positive'
-    },
-    {
-      type: 'symptom',
-      title: 'Cramp Pattern',
-      description: 'You experience mild cramps on days 1-2 of your period',
-      icon: <AlertCircle className="w-6 h-6 text-yellow-400" />,
-      severity: 'neutral'
-    },
-    {
-      type: 'mood',
-      title: 'Mood Trends',
-      description: 'Your mood tends to be more positive during the follicular phase',
-      icon: <Heart className="w-6 h-6 text-pink-400" />,
-      severity: 'positive'
-    },
-    {
-      type: 'health',
-      title: 'Sleep Quality',
-      description: 'Consider improving sleep hygiene during your luteal phase',
-      icon: <Lightbulb className="w-6 h-6 text-blue-400" />,
-      severity: 'suggestion'
-    }
-  ]
-
-  const predictions = [
-    {
-      title: 'Next Period',
-      date: 'January 28, 2024',
-      confidence: 85,
-      days: 3
-    },
-    {
-      title: 'Ovulation Window',
-      date: 'January 14-16, 2024',
-      confidence: 78,
-      days: -11
-    },
-    {
-      title: 'Fertile Window',
-      date: 'January 12-18, 2024',
-      confidence: 82,
-      days: -13
-    }
-  ]
+  const [activeTab, setActiveTab] = useState<'overview' | 'patterns' | 'predictions'>('overview')
 
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: <TrendingUp className="w-5 h-5" /> },
-    { id: 'patterns', label: 'Patterns', icon: <Calendar className="w-5 h-5" /> },
-    { id: 'predictions', label: 'Predictions', icon: <Heart className="w-5 h-5" /> }
+    { id: 'overview' as const, label: 'Overview', icon: TrendingUp },
+    { id: 'patterns' as const, label: 'Patterns', icon: Calendar },
+    { id: 'predictions' as const, label: 'Predictions', icon: HeartPulse },
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-crimson-900">
-      {/* Header */}
-      <div className="p-6 pb-4">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/dashboard" className="flex items-center space-x-2 text-charcoal-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-6 h-6" />
-            <span>Back</span>
-          </Link>
-          
-          <div className="flex items-center space-x-2">
-            <TrendingUp className="w-6 h-6 text-crimson-500" />
-            <h1 className="text-2xl font-bold text-white">Insights</h1>
+    <AppShell
+      title="Cycle insights"
+      subtitle="Pattern summaries and forecasts derived from logged cycles"
+      action={
+        <div className="flex items-center gap-1 bg-[var(--bg-raised)] border border-[color:var(--hairline)] p-1 rounded-lg">
+          {tabs.map((tab) => {
+            const Icon = tab.icon
+            const active = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 ${
+                  active
+                    ? 'bg-[var(--bg-card)] text-[var(--ink-primary)] border border-[color:var(--hairline-strong)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] border border-transparent'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>{tab.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      }
+    >
+      {activeTab === 'overview' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Primary Wide Chart (2/3+ width) */}
+          <div className="lg:col-span-8 card-dark space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-medium text-[var(--ink-primary)]">
+                  Flow, mood, and symptom curve
+                </h2>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                  First 7 days of current cycle
+                </p>
+              </div>
+              <div className="flex items-center gap-4 text-xs text-[var(--ink-secondary)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-0.5" style={{ backgroundColor: 'var(--accent)' }} />
+                  Flow
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-0.5 bg-[#a1a1a6]" />
+                  Mood
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-0.5 bg-[#6c6c72]" />
+                  Symptoms
+                </span>
+              </div>
+            </div>
+
+            <div className="h-[320px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={cycleData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(237,237,237,0.08)" />
+                  <XAxis
+                    dataKey="day"
+                    stroke="#85858b"
+                    tick={{ fill: '#85858b', fontSize: 12 }}
+                    axisLine={{ stroke: 'rgba(237,237,237,0.12)' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    stroke="#85858b"
+                    tick={{ fill: '#85858b', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#19191b',
+                      border: '1px solid rgba(237,237,237,0.16)',
+                      borderRadius: '8px',
+                      color: '#ededed',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="flow"
+                    stroke="#e5484d"
+                    strokeWidth={2.25}
+                    dot={{ r: 3.5, fill: '#e5484d' }}
+                    activeDot={{ r: 5 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="mood"
+                    stroke="#a1a1a6"
+                    strokeWidth={1.75}
+                    dot={{ r: 2.5, fill: '#a1a1a6' }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="symptoms"
+                    stroke="#6c6c72"
+                    strokeWidth={1.5}
+                    strokeDasharray="4 3"
+                    dot={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           </div>
-          
-          <div className="w-20"></div>
-        </div>
 
-        {/* Tab Navigation */}
-        <div className="flex space-x-1 bg-charcoal-800 p-1 rounded-xl mb-6">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`
-                flex-1 flex items-center justify-center space-x-2 py-3 px-4 rounded-lg transition-all
-                ${activeTab === tab.id
-                  ? 'bg-crimson-600 text-white'
-                  : 'text-charcoal-400 hover:text-white hover:bg-charcoal-700'
-                }
-              `}
-            >
-              {tab.icon}
-              <span className="font-medium">{tab.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+          {/* Narrow Key Insights Column */}
+          <div className="lg:col-span-4 card-dark p-0 overflow-hidden">
+            <div className="px-5 py-4 border-b border-[color:var(--hairline)]">
+              <h2 className="text-sm font-medium text-[var(--ink-primary)]">Key observations</h2>
+            </div>
 
-      {/* Content */}
-      <div className="px-6 space-y-6 pb-20">
-        {activeTab === 'overview' && (
-          <>
-            {/* Key Insights */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="space-y-4"
-            >
-              <h2 className="text-xl font-semibold text-white">Key Insights</h2>
-              {insights.map((insight, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="card-dark p-4 flex items-start space-x-4"
-                >
-                  <div className="flex-shrink-0">
-                    {insight.icon}
+            <div className="divide-y divide-[color:var(--hairline)]">
+              {insights.map((insight) => (
+                <div key={insight.title} className="px-5 py-4 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-medium text-[var(--ink-primary)]">{insight.title}</h3>
+                    <span className="text-[11px] font-mono text-[var(--ink-muted)]">
+                      {insight.tag}
+                    </span>
                   </div>
-                  <div className="flex-1">
-                    <h3 className="text-white font-medium mb-1">{insight.title}</h3>
-                    <p className="text-charcoal-300 text-sm">{insight.description}</p>
-                  </div>
-                </motion.div>
+                  <p className="text-xs leading-5 text-[var(--ink-secondary)]">
+                    {insight.description}
+                  </p>
+                </div>
               ))}
-            </motion.div>
+            </div>
+          </div>
+        </div>
+      )}
 
-            {/* Cycle Chart */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="card-dark"
-            >
-              <h3 className="text-lg font-semibold text-white mb-4">Recent Cycle Data</h3>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={cycleData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis dataKey="day" stroke="#9ca3af" />
-                    <YAxis stroke="#9ca3af" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#1a1d20', 
-                        border: '1px solid #374151',
-                        borderRadius: '8px',
-                        color: '#fff'
-                      }} 
+      {activeTab === 'patterns' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 card-dark space-y-4">
+            <div>
+              <h2 className="text-base font-medium text-[var(--ink-primary)]">Mood frequency</h2>
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                Days logged per emotional state over recent cycles
+              </p>
+            </div>
+
+            <div className="h-[300px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={moodData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(237,237,237,0.08)" />
+                  <XAxis
+                    dataKey="mood"
+                    stroke="#85858b"
+                    tick={{ fill: '#85858b', fontSize: 12 }}
+                    axisLine={{ stroke: 'rgba(237,237,237,0.12)' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    stroke="#85858b"
+                    tick={{ fill: '#85858b', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#19191b',
+                      border: '1px solid rgba(237,237,237,0.16)',
+                      borderRadius: '8px',
+                      color: '#ededed',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Bar dataKey="count" fill="#e5484d" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 card-dark space-y-4">
+            <h2 className="text-base font-medium text-[var(--ink-primary)]">Symptom share</h2>
+            <div className="space-y-4">
+              {commonSymptoms.map((item) => (
+                <div key={item.symptom} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[var(--ink-primary)] font-medium">{item.symptom}</span>
+                    <span className="font-mono tabular-nums text-[var(--ink-secondary)]">
+                      {item.frequency}% · {item.severity}
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-[var(--bg-raised)] rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${item.frequency}%`,
+                        backgroundColor: 'var(--accent)',
+                      }}
                     />
-                    <Line type="monotone" dataKey="flow" stroke="#ec4899" strokeWidth={2} />
-                    <Line type="monotone" dataKey="mood" stroke="#fbbf24" strokeWidth={2} />
-                    <Line type="monotone" dataKey="symptoms" stroke="#ef4444" strokeWidth={2} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </motion.div>
-          </>
-        )}
-
-        {activeTab === 'patterns' && (
-          <>
-            {/* Mood Patterns */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="card-dark"
-            >
-              <h3 className="text-lg font-semibold text-white mb-4">Mood Distribution</h3>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={moodData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis dataKey="mood" stroke="#9ca3af" />
-                    <YAxis stroke="#9ca3af" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#1a1d20', 
-                        border: '1px solid #374151',
-                        borderRadius: '8px',
-                        color: '#fff'
-                      }} 
-                    />
-                    <Bar dataKey="count" fill="#dc2626" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </motion.div>
-
-            {/* Symptom Patterns */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="card-dark"
-            >
-              <h3 className="text-lg font-semibold text-white mb-4">Common Symptoms</h3>
-              <div className="space-y-3">
-                {[
-                  { symptom: 'Cramps', frequency: '85%', severity: 'Mild' },
-                  { symptom: 'Mood Swings', frequency: '70%', severity: 'Moderate' },
-                  { symptom: 'Fatigue', frequency: '60%', severity: 'Mild' },
-                  { symptom: 'Bloating', frequency: '45%', severity: 'Mild' }
-                ].map((item, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-charcoal-700 rounded-lg">
-                    <div>
-                      <div className="text-white font-medium">{item.symptom}</div>
-                      <div className="text-sm text-charcoal-400">Severity: {item.severity}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-crimson-400 font-semibold">{item.frequency}</div>
-                      <div className="text-xs text-charcoal-400">of cycles</div>
-                    </div>
                   </div>
-                ))}
-              </div>
-            </motion.div>
-          </>
-        )}
-
-        {activeTab === 'predictions' && (
-          <>
-            {/* Predictions */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="space-y-4"
-            >
-              <h2 className="text-xl font-semibold text-white">Cycle Predictions</h2>
-              {predictions.map((prediction, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="card-dark p-4"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-white font-medium">{prediction.title}</h3>
-                    <div className="text-sm text-charcoal-400">
-                      {prediction.days > 0 ? `in ${prediction.days} days` : `${Math.abs(prediction.days)} days ago`}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <p className="text-charcoal-300">{prediction.date}</p>
-                    <div className="flex items-center space-x-2">
-                      <div className="w-16 bg-charcoal-700 rounded-full h-2">
-                        <div 
-                          className="bg-crimson-500 h-2 rounded-full transition-all duration-500"
-                          style={{ width: `${prediction.confidence}%` }}
-                        />
-                      </div>
-                      <span className="text-sm text-charcoal-400">{prediction.confidence}%</span>
-                    </div>
-                  </div>
-                </motion.div>
+                </div>
               ))}
-            </motion.div>
+            </div>
+          </div>
+        </div>
+      )}
 
-            {/* Health Tips */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="card-dark"
-            >
-              <h3 className="text-lg font-semibold text-white mb-4">Personalized Health Tips</h3>
-              <div className="space-y-3">
-                {[
-                  'Stay hydrated during your period to reduce bloating',
-                  'Consider light exercise to help with cramps',
-                  'Maintain a consistent sleep schedule throughout your cycle',
-                  'Track your mood patterns to better understand your cycle'
-                ].map((tip, index) => (
-                  <div key={index} className="flex items-start space-x-3 p-3 bg-charcoal-700 rounded-lg">
-                    <Lightbulb className="w-5 h-5 text-yellow-400 mt-0.5 flex-shrink-0" />
-                    <p className="text-charcoal-300 text-sm">{tip}</p>
+      {activeTab === 'predictions' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 space-y-3">
+            {predictions.map((prediction) => (
+              <div
+                key={prediction.title}
+                className="card-dark p-5 flex flex-wrap items-center justify-between gap-4"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-medium text-[var(--ink-primary)]">
+                      {prediction.title}
+                    </h3>
+                    <span className="text-xs font-mono text-[var(--ink-muted)]">
+                      {prediction.offset}
+                    </span>
                   </div>
-                ))}
+                  <p className="text-sm text-[var(--ink-secondary)] mt-1">{prediction.date}</p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="w-24 bg-[var(--bg-raised)] rounded-full h-1.5 overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${prediction.confidence}%`,
+                        backgroundColor: 'var(--accent)',
+                      }}
+                    />
+                  </div>
+                  <span className="text-xs font-mono tabular-nums text-[var(--ink-secondary)]">
+                    {prediction.confidence}%
+                  </span>
+                </div>
               </div>
-            </motion.div>
-          </>
-        )}
-      </div>
-    </div>
+            ))}
+          </div>
+
+          <div className="lg:col-span-5 card-dark space-y-4">
+            <div className="flex items-center gap-2">
+              <Lightbulb className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+              <h2 className="text-base font-medium text-[var(--ink-primary)]">
+                Care recommendations
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              {[
+                'Drink water consistently across period days to ease bloating',
+                'Schedule light mobility or walking when mild cramps appear',
+                'Keep consistent sleep timing during luteal days',
+                'Record mood shifts daily for tighter fertility-window forecasts',
+              ].map((tip) => (
+                <div
+                  key={tip}
+                  className="p-3 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)] flex items-start gap-2.5"
+                >
+                  <CheckCircle2
+                    className="w-4 h-4 shrink-0 mt-0.5 text-[var(--ink-muted)]"
+                    strokeWidth={1.5}
+                  />
+                  <p className="text-xs leading-5 text-[var(--ink-secondary)]">{tip}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </AppShell>
   )
 }

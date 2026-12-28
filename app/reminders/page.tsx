@@ -1,280 +1,269 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowLeft, Bell, Clock, Plus, Edit, Trash2, Calendar, Heart, Droplets, Coffee } from 'lucide-react'
-import Link from 'next/link'
+import { Bell, Calendar, Clock, Coffee, Droplets, HeartPulse, Plus, Trash2, X } from 'lucide-react'
+import AppShell from '@/components/AppShell'
+
+const initialReminders = [
+  {
+    id: 1,
+    type: 'period',
+    title: 'Period reminder',
+    message: 'Period expected in 2 days. Check supplies ahead of time.',
+    time: '09:00',
+    frequency: 'Monthly',
+    isActive: true,
+    nextTrigger: '2026-01-28',
+  },
+  {
+    id: 2,
+    type: 'ovulation',
+    title: 'Ovulation window',
+    message: 'Entering predicted fertile window. Keep logging daily symptoms.',
+    time: '10:00',
+    frequency: 'Monthly',
+    isActive: true,
+    nextTrigger: '2026-01-14',
+  },
+  {
+    id: 3,
+    type: 'water',
+    title: 'Hydration check',
+    message: 'Drink water steadily across active cycle days.',
+    time: '12:00',
+    frequency: 'Daily',
+    isActive: true,
+    nextTrigger: '2026-01-16',
+  },
+  {
+    id: 4,
+    type: 'self_care',
+    title: 'Evening rest prompt',
+    message: 'Wind down gently with stretching or quiet reading.',
+    time: '18:00',
+    frequency: 'Daily',
+    isActive: false,
+    nextTrigger: '2026-01-16',
+  },
+]
+
+const reminderTypes = [
+  { id: 'period', label: 'Period alert', icon: HeartPulse },
+  { id: 'ovulation', label: 'Ovulation window', icon: Calendar },
+  { id: 'water', label: 'Hydration', icon: Droplets },
+  { id: 'self_care', label: 'Rest prompt', icon: Coffee },
+]
 
 export default function RemindersPage() {
-  const [reminders, setReminders] = useState([
-    {
-      id: 1,
-      type: 'period',
-      title: 'Period Reminder',
-      message: 'Your period is expected to start in 2 days. Make sure you have your supplies ready!',
-      time: '09:00',
-      frequency: 'monthly',
-      isActive: true,
-      nextTrigger: '2024-01-28'
-    },
-    {
-      id: 2,
-      type: 'ovulation',
-      title: 'Ovulation Window',
-      message: 'You\'re entering your fertile window. Track your symptoms for better predictions.',
-      time: '10:00',
-      frequency: 'monthly',
-      isActive: true,
-      nextTrigger: '2024-01-14'
-    },
-    {
-      id: 3,
-      type: 'water',
-      title: 'Stay Hydrated',
-      message: 'Remember to drink water throughout the day, especially during your period.',
-      time: '12:00',
-      frequency: 'daily',
-      isActive: true,
-      nextTrigger: '2024-01-16'
-    },
-    {
-      id: 4,
-      type: 'self_care',
-      title: 'Self-Care Time',
-      message: 'Take a moment for yourself. Consider meditation, gentle exercise, or relaxation.',
-      time: '18:00',
-      frequency: 'daily',
-      isActive: false,
-      nextTrigger: '2024-01-16'
-    }
-  ])
-
+  const [reminders, setReminders] = useState(initialReminders)
   const [showAddModal, setShowAddModal] = useState(false)
-
-  const reminderTypes = [
-    { id: 'period', label: 'Period Reminder', icon: <Heart className="w-5 h-5" />, color: 'text-softPink-400' },
-    { id: 'ovulation', label: 'Ovulation Alert', icon: <Calendar className="w-5 h-5" />, color: 'text-yellow-400' },
-    { id: 'water', label: 'Water Reminder', icon: <Droplets className="w-5 h-5" />, color: 'text-blue-400' },
-    { id: 'self_care', label: 'Self-Care Prompt', icon: <Coffee className="w-5 h-5" />, color: 'text-green-400' },
-    { id: 'product_refill', label: 'Product Refill', icon: <Bell className="w-5 h-5" />, color: 'text-purple-400' }
-  ]
+  const [newTitle, setNewTitle] = useState('')
+  const [newTime, setNewTime] = useState('09:00')
+  const [newType, setNewType] = useState('water')
 
   const toggleReminder = (id: number) => {
-    setReminders(prev => prev.map(reminder => 
-      reminder.id === id 
-        ? { ...reminder, isActive: !reminder.isActive }
-        : reminder
-    ))
+    setReminders((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, isActive: !r.isActive } : r))
+    )
   }
 
   const deleteReminder = (id: number) => {
-    setReminders(prev => prev.filter(reminder => reminder.id !== id))
+    setReminders((prev) => prev.filter((r) => r.id !== id))
+  }
+
+  const addReminder = () => {
+    if (!newTitle.trim()) return
+    setReminders((prev) => [
+      {
+        id: Date.now(),
+        type: newType,
+        title: newTitle.trim(),
+        message: 'Custom scheduled cycle check-in reminder.',
+        time: newTime,
+        frequency: 'Daily',
+        isActive: true,
+        nextTrigger: '2026-12-29',
+      },
+      ...prev,
+    ])
+    setNewTitle('')
+    setShowAddModal(false)
   }
 
   const getReminderIcon = (type: string) => {
-    const reminderType = reminderTypes.find(rt => rt.id === type)
-    return reminderType?.icon || <Bell className="w-5 h-5" />
-  }
-
-  const getReminderColor = (type: string) => {
-    const reminderType = reminderTypes.find(rt => rt.id === type)
-    return reminderType?.color || 'text-charcoal-400'
+    const found = reminderTypes.find((rt) => rt.id === type)
+    const Icon = found?.icon || Bell
+    return <Icon className="w-[18px] h-[18px] text-[var(--ink-muted)]" strokeWidth={1.5} />
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-crimson-900">
-      {/* Header */}
-      <div className="p-6 pb-4">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/dashboard" className="flex items-center space-x-2 text-charcoal-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-6 h-6" />
-            <span>Back</span>
-          </Link>
-          
-          <div className="flex items-center space-x-2">
-            <Bell className="w-6 h-6 text-crimson-500" />
-            <h1 className="text-2xl font-bold text-white">Reminders</h1>
+    <AppShell
+      title="Reminders"
+      subtitle="Manage period, ovulation, hydration, and rest notifications"
+      action={
+        <button
+          type="button"
+          onClick={() => setShowAddModal(true)}
+          className="btn-primary py-2 px-4 text-xs sm:text-sm"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.5} />
+          <span>Add reminder</span>
+        </button>
+      }
+    >
+      <div className="space-y-6">
+        <div className="grid grid-cols-3 gap-4">
+          <div className="card-dark p-5">
+            <p className="text-xs text-[var(--ink-muted)] mb-1">Active</p>
+            <p className="text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+              {reminders.filter((r) => r.isActive).length}
+            </p>
           </div>
-          
-          <button 
-            onClick={() => setShowAddModal(true)}
-            className="p-2 bg-crimson-600 hover:bg-crimson-700 rounded-full transition-colors"
-          >
-            <Plus className="w-6 h-6 text-white" />
-          </button>
+          <div className="card-dark p-5">
+            <p className="text-xs text-[var(--ink-muted)] mb-1">Daily</p>
+            <p className="text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+              {reminders.filter((r) => r.frequency === 'Daily').length}
+            </p>
+          </div>
+          <div className="card-dark p-5">
+            <p className="text-xs text-[var(--ink-muted)] mb-1">Monthly</p>
+            <p className="text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+              {reminders.filter((r) => r.frequency === 'Monthly').length}
+            </p>
+          </div>
         </div>
 
-        {/* Quick Stats */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="grid grid-cols-3 gap-4 mb-6"
-        >
-          <div className="card-dark text-center p-4">
-            <div className="text-2xl font-bold text-crimson-500 mb-1">
-              {reminders.filter(r => r.isActive).length}
-            </div>
-            <div className="text-sm text-charcoal-400">Active</div>
-          </div>
-          <div className="card-dark text-center p-4">
-            <div className="text-2xl font-bold text-softPink-500 mb-1">
-              {reminders.filter(r => r.frequency === 'daily').length}
-            </div>
-            <div className="text-sm text-charcoal-400">Daily</div>
-          </div>
-          <div className="card-dark text-center p-4">
-            <div className="text-2xl font-bold text-green-500 mb-1">
-              {reminders.filter(r => r.frequency === 'monthly').length}
-            </div>
-            <div className="text-sm text-charcoal-400">Monthly</div>
-          </div>
-        </motion.div>
-      </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 space-y-3">
+            {reminders.map((reminder) => (
+              <div key={reminder.id} className="card-dark p-5 space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-[var(--bg-raised)] border border-[color:var(--hairline)] flex items-center justify-center shrink-0">
+                      {getReminderIcon(reminder.type)}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-medium text-[var(--ink-primary)]">
+                        {reminder.title}
+                      </h3>
+                      <div className="flex items-center gap-2 text-xs font-mono text-[var(--ink-muted)] mt-0.5">
+                        <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <span>{reminder.time}</span>
+                        <span>·</span>
+                        <span>{reminder.frequency}</span>
+                      </div>
+                    </div>
+                  </div>
 
-      {/* Content */}
-      <div className="px-6 space-y-4 pb-20">
-        {/* Reminders List */}
-        {reminders.map((reminder, index) => (
-          <motion.div
-            key={reminder.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className="card-dark p-4"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div className="flex items-center space-x-3">
-                <div className={`${getReminderColor(reminder.type)}`}>
-                  {getReminderIcon(reminder.type)}
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold">{reminder.title}</h3>
-                  <div className="flex items-center space-x-2 text-sm text-charcoal-400">
-                    <Clock className="w-4 h-4" />
-                    <span>{reminder.time}</span>
-                    <span>•</span>
-                    <span className="capitalize">{reminder.frequency}</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleReminder(reminder.id)}
+                      aria-label={`Toggle ${reminder.title}`}
+                      className={`w-10 h-5 rounded-full relative transition-colors duration-150 ${
+                        reminder.isActive ? 'bg-[var(--accent-fill)]' : 'bg-[var(--bg-raised)] border border-[color:var(--hairline-strong)]'
+                      }`}
+                    >
+                      <span
+                        className={`w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 transition-transform duration-150 ${
+                          reminder.isActive ? 'right-1' : 'left-1'
+                        }`}
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => deleteReminder(reminder.id)}
+                      aria-label={`Delete ${reminder.title}`}
+                      className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--accent)] transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                    </button>
                   </div>
                 </div>
-              </div>
-              
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => toggleReminder(reminder.id)}
-                  className={`w-12 h-6 rounded-full relative transition-colors ${
-                    reminder.isActive ? 'bg-crimson-600' : 'bg-charcoal-600'
-                  }`}
-                >
-                  <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-transform ${
-                    reminder.isActive ? 'right-0.5' : 'left-0.5'
-                  }`}></div>
-                </button>
-                <button
-                  onClick={() => deleteReminder(reminder.id)}
-                  className="p-2 text-charcoal-400 hover:text-red-400 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
 
-            <p className="text-charcoal-300 text-sm mb-3">{reminder.message}</p>
-            
-            <div className="flex items-center justify-between">
-              <div className="text-xs text-charcoal-400">
-                Next: {new Date(reminder.nextTrigger).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' })}
-              </div>
-              <button className="text-crimson-400 hover:text-crimson-300 text-sm flex items-center space-x-1">
-                <Edit className="w-4 h-4" />
-                <span>Edit</span>
-              </button>
-            </div>
-          </motion.div>
-        ))}
+                <p className="text-xs leading-5 text-[var(--ink-secondary)]">{reminder.message}</p>
 
-        {/* Quick Add Reminders */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="card-dark"
-        >
-          <h3 className="text-lg font-semibold text-white mb-4">Quick Add</h3>
-          <div className="grid grid-cols-2 gap-3">
-            {reminderTypes.map((type) => (
-              <button
-                key={type.id}
-                onClick={() => setShowAddModal(true)}
-                className="p-4 bg-charcoal-700 hover:bg-charcoal-600 rounded-lg text-center transition-colors"
-              >
-                <div className={`${type.color} mb-2 flex justify-center`}>
-                  {type.icon}
+                <div className="pt-2 border-t border-[color:var(--hairline)] text-[11px] font-mono text-[var(--ink-muted)]">
+                  Next:{' '}
+                  {new Date(`${reminder.nextTrigger}T12:00:00Z`).toLocaleDateString('en-US', {
+                    timeZone: 'UTC',
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
                 </div>
-                <div className="text-white text-sm font-medium">{type.label}</div>
-              </button>
+              </div>
             ))}
           </div>
-        </motion.div>
 
-        {/* Notification Settings */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="card-dark"
-        >
-          <h3 className="text-lg font-semibold text-white mb-4">Notification Settings</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 bg-charcoal-700 rounded-lg">
-              <div>
-                <div className="text-white font-medium">Push Notifications</div>
-                <div className="text-sm text-charcoal-400">Receive notifications on your device</div>
-              </div>
-              <button className="w-12 h-6 bg-crimson-600 rounded-full relative">
-                <div className="w-5 h-5 bg-white rounded-full absolute right-0.5 top-0.5"></div>
-              </button>
-            </div>
-            
-            <div className="flex items-center justify-between p-3 bg-charcoal-700 rounded-lg">
-              <div>
-                <div className="text-white font-medium">Email Notifications</div>
-                <div className="text-sm text-charcoal-400">Receive reminders via email</div>
-              </div>
-              <button className="w-12 h-6 bg-charcoal-600 rounded-full relative">
-                <div className="w-5 h-5 bg-white rounded-full absolute left-0.5 top-0.5"></div>
-              </button>
+          <div className="lg:col-span-4 card-dark space-y-4">
+            <h2 className="text-sm font-medium text-[var(--ink-primary)]">Quick presets</h2>
+            <div className="grid grid-cols-2 gap-2.5">
+              {reminderTypes.map((type) => {
+                const Icon = type.icon
+                return (
+                  <button
+                    key={type.id}
+                    type="button"
+                    onClick={() => {
+                      setNewType(type.id)
+                      setNewTitle(type.label)
+                      setShowAddModal(true)
+                    }}
+                    className="p-3 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)] hover:border-[color:var(--hairline-strong)] text-left space-y-1.5 transition-colors duration-150"
+                  >
+                    <Icon className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                    <p className="text-xs font-medium text-[var(--ink-primary)]">{type.label}</p>
+                  </button>
+                )
+              })}
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
-      {/* Add Reminder Modal */}
       {showAddModal && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => setShowAddModal(false)}
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-charcoal-800 rounded-2xl p-6 w-full max-w-md"
+          <div
+            className="card-dark max-w-md w-full p-6 space-y-4 border-[color:var(--hairline-strong)]"
+            onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-xl font-bold text-white mb-4">Add New Reminder</h2>
-            <p className="text-charcoal-300 text-sm mb-6">
-              This feature will be available in the next update. For now, you can manage your existing reminders.
-            </p>
-            <div className="flex space-x-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-medium text-[var(--ink-primary)]">Add reminder</h2>
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="flex-1 btn-secondary"
+                className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               >
-                Close
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
-          </motion.div>
-        </motion.div>
+
+            <input
+              type="text"
+              placeholder="Reminder title"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="input-surface"
+            />
+
+            <input
+              type="time"
+              value={newTime}
+              onChange={(e) => setNewTime(e.target.value)}
+              className="input-surface font-mono tabular-nums"
+            />
+
+            <button type="button" onClick={addReminder} className="btn-primary w-full">
+              Save reminder
+            </button>
+          </div>
+        </div>
       )}
-    </div>
+    </AppShell>
   )
 }

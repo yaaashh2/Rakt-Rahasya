@@ -1,161 +1,190 @@
 'use client'
 
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowLeft, Plus, Calendar as CalendarIcon } from 'lucide-react'
-import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
+import AppShell from '@/components/AppShell'
 import CycleCalendar from '@/components/CycleCalendar'
 import DayLogModal from '@/components/DayLogModal'
+import { fetchCycleLogs, getStoredLogs, hasAuthToken } from '@/lib/api'
+
+interface RecentLogItem {
+  date: string
+  flow: string
+  mood: string
+  symptoms: string[]
+}
+
+const defaultRecentLogs: RecentLogItem[] = [
+  { date: '2026-12-26', flow: 'Medium', mood: 'Happy', symptoms: ['Cramps'] },
+  { date: '2026-12-25', flow: 'Light', mood: 'Calm', symptoms: [] },
+  { date: '2026-12-24', flow: 'Heavy', mood: 'Tired', symptoms: ['Cramps', 'Fatigue'] },
+]
+
+function capitalize(value: string) {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Neutral'
+}
 
 export default function CalendarPage() {
-  const [selectedDate, setSelectedDate] = useState(new Date())
+  const [selectedDate, setSelectedDate] = useState(new Date('2026-12-28T12:00:00Z'))
   const [showLogModal, setShowLogModal] = useState(false)
-  const [currentDate] = useState(new Date())
+  const [currentDate] = useState(new Date('2026-12-28T12:00:00Z'))
+  const [recentLogs, setRecentLogs] = useState<RecentLogItem[]>(defaultRecentLogs)
 
-  // Mock cycle data
   const cycleData = {
     currentDay: 5,
     cycleLength: 28,
     periodLength: 5,
     nextPeriod: 23,
-    phase: 'follicular' as const
+    phase: 'follicular' as const,
   }
+
+  useEffect(() => {
+    const local = getStoredLogs()
+    if (local.length > 0) {
+      setRecentLogs(
+        local.map((entry) => ({
+          date: entry.date.slice(0, 10),
+          flow: capitalize(entry.flowIntensity),
+          mood: capitalize(entry.mood),
+          symptoms: entry.symptoms,
+        }))
+      )
+    }
+
+    if (!hasAuthToken()) return
+
+    fetchCycleLogs()
+      .then((logs) => {
+        if (logs.length > 0) {
+          setRecentLogs(
+            logs.slice(0, 6).map((entry) => ({
+              date: entry.date.slice(0, 10),
+              flow: capitalize(entry.flowIntensity),
+              mood: capitalize(entry.mood),
+              symptoms: entry.symptoms,
+            }))
+          )
+        }
+      })
+      .catch(() => {
+        // Keep local logs cleanly on offline backend
+      })
+  }, [])
 
   const handleDateSelect = (date: Date) => {
     setSelectedDate(date)
     setShowLogModal(true)
   }
 
-  const handleLogComplete = (logData: any) => {
-    console.log('Log completed:', logData)
+  const handleLogComplete = (logData: {
+    date: Date
+    flowIntensity: 'light' | 'medium' | 'heavy' | null
+    symptoms: string[]
+    mood: string
+  }) => {
+    if (logData.flowIntensity) {
+      const nextItem: RecentLogItem = {
+        date: logData.date.toISOString().slice(0, 10),
+        flow: capitalize(logData.flowIntensity),
+        mood: capitalize(logData.mood || 'calm'),
+        symptoms: logData.symptoms,
+      }
+      setRecentLogs((prev) => [nextItem, ...prev.filter((i) => i.date !== nextItem.date)])
+    }
     setShowLogModal(false)
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-crimson-900">
-      {/* Header */}
-      <div className="p-6 pb-4">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/dashboard" className="flex items-center space-x-2 text-charcoal-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-6 h-6" />
-            <span>Back</span>
-          </Link>
-          
-          <div className="flex items-center space-x-2">
-            <CalendarIcon className="w-6 h-6 text-crimson-500" />
-            <h1 className="text-2xl font-bold text-white">Cycle Calendar</h1>
+    <AppShell
+      title="Cycle calendar"
+      subtitle="Select any day to inspect phase predictions or add a daily record"
+      action={
+        <button
+          type="button"
+          onClick={() => setShowLogModal(true)}
+          className="btn-primary py-2 px-4 text-xs sm:text-sm"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.5} />
+          <span>Add entry</span>
+        </button>
+      }
+    >
+      <div className="space-y-6">
+        <div className="grid grid-cols-3 gap-4">
+          <div className="card-dark p-5">
+            <p className="text-xs text-[var(--ink-muted)] mb-1.5">Current day</p>
+            <p className="text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
+              {cycleData.currentDay}
+            </p>
           </div>
-          
-          <button 
-            onClick={() => setShowLogModal(true)}
-            className="p-2 bg-crimson-600 hover:bg-crimson-700 rounded-full transition-colors"
-          >
-            <Plus className="w-6 h-6 text-white" />
-          </button>
+          <div className="card-dark p-5">
+            <p className="text-xs text-[var(--ink-muted)] mb-1.5">Cycle length</p>
+            <p className="text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
+              {cycleData.cycleLength} days
+            </p>
+          </div>
+          <div className="card-dark p-5">
+            <p className="text-xs text-[var(--ink-muted)] mb-1.5">Days to period</p>
+            <p className="text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
+              {cycleData.nextPeriod}
+            </p>
+          </div>
         </div>
 
-        {/* Cycle Info */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="card-dark mb-6"
-        >
-          <div className="grid grid-cols-3 gap-4 text-center">
-            <div>
-              <div className="text-2xl font-bold text-crimson-500 mb-1">
-                {cycleData.currentDay}
-              </div>
-              <div className="text-sm text-charcoal-400">Current Day</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-softPink-500 mb-1">
-                {cycleData.cycleLength}
-              </div>
-              <div className="text-sm text-charcoal-400">Cycle Length</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-green-500 mb-1">
-                {cycleData.nextPeriod}
-              </div>
-              <div className="text-sm text-charcoal-400">Days to Period</div>
-            </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 card-dark">
+            <CycleCalendar
+              currentDate={currentDate}
+              cycleData={cycleData}
+              onDateSelect={handleDateSelect}
+            />
           </div>
-        </motion.div>
-      </div>
 
-      {/* Calendar */}
-      <div className="px-6 pb-20">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="card-dark"
-        >
-          <CycleCalendar
-            currentDate={currentDate}
-            cycleData={cycleData}
-            onDateSelect={handleDateSelect}
-          />
-        </motion.div>
+          <div className="lg:col-span-5 card-dark p-0 overflow-hidden">
+            <div className="px-5 py-4 border-b border-[color:var(--hairline)] flex items-center justify-between">
+              <h2 className="text-sm font-medium text-[var(--ink-primary)]">Recent logs</h2>
+              <span className="text-xs font-mono tabular-nums text-[var(--ink-muted)]">
+                {recentLogs.length} entries
+              </span>
+            </div>
 
-        {/* Recent Logs */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="mt-6"
-        >
-          <h2 className="text-xl font-semibold text-white mb-4">Recent Logs</h2>
-          
-          <div className="space-y-3">
-            {[
-              { date: '2024-01-15', flow: 'Medium', mood: 'Happy', symptoms: ['Cramps'] },
-              { date: '2024-01-14', flow: 'Light', mood: 'Calm', symptoms: [] },
-              { date: '2024-01-13', flow: 'Heavy', mood: 'Tired', symptoms: ['Cramps', 'Fatigue'] },
-            ].map((log, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="card-dark p-4 flex items-center justify-between"
-              >
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-crimson-500 to-softPink-500 rounded-full flex items-center justify-center">
-                    <span className="text-white font-bold text-sm">
-                      {new Date(log.date).getDate()}
+            <div className="divide-y divide-[color:var(--hairline)]">
+              {recentLogs.map((log) => (
+                <div key={log.date} className="px-5 py-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-[var(--bg-raised)] border border-[color:var(--hairline)] flex items-center justify-center shrink-0">
+                      <span className="text-xs font-mono tabular-nums text-[var(--ink-primary)]">
+                        {new Date(`${log.date}T12:00:00Z`).getUTCDate()}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[var(--ink-primary)]">
+                        {new Date(`${log.date}T12:00:00Z`).toLocaleDateString('en-US', {
+                          timeZone: 'UTC',
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </p>
+                      <p className="text-xs text-[var(--ink-muted)] truncate">
+                        Flow: {log.flow} · Mood: {log.mood}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="text-xs font-mono tabular-nums text-[var(--ink-secondary)]">
+                      {log.symptoms.length > 0
+                        ? `${log.symptoms.length} symptom${log.symptoms.length > 1 ? 's' : ''}`
+                        : 'No symptoms'}
                     </span>
                   </div>
-                  <div>
-                    <div className="text-white font-medium">
-                      {new Date(log.date).toLocaleDateString('en-US', { 
-                        month: 'short', 
-                        day: 'numeric' 
-                      })}
-                    </div>
-                    <div className="text-sm text-charcoal-400">
-                      Flow: {log.flow} • Mood: {log.mood}
-                    </div>
-                  </div>
                 </div>
-                
-                <div className="text-right">
-                  {log.symptoms.length > 0 && (
-                    <div className="text-xs text-charcoal-400 mb-1">
-                      {log.symptoms.length} symptom{log.symptoms.length > 1 ? 's' : ''}
-                    </div>
-                  )}
-                  <button className="text-crimson-400 hover:text-crimson-300 text-sm">
-                    View Details
-                  </button>
-                </div>
-              </motion.div>
-            ))}
+              ))}
+            </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
-      {/* Day Log Modal */}
       {showLogModal && (
         <DayLogModal
           date={selectedDate}
@@ -163,6 +192,6 @@ export default function CalendarPage() {
           onComplete={handleLogComplete}
         />
       )}
-    </div>
+    </AppShell>
   )
 }

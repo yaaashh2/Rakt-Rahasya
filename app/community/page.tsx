@@ -1,304 +1,360 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowLeft, Users, Heart, MessageCircle, Plus, Search, Filter, Shield } from 'lucide-react'
-import Link from 'next/link'
+import { Check, Heart, MessageCircle, Plus, Search, Shield, X } from 'lucide-react'
+import toast from 'react-hot-toast'
+import AppShell from '@/components/AppShell'
+
+interface PostItem {
+  id: number
+  title: string
+  content: string
+  category: 'questions' | 'tips' | 'support'
+  author: string
+  isAnonymous: boolean
+  likes: number
+  comments: number
+  timeAgo: string
+  tags: string[]
+  isVerified: boolean
+}
+
+const initialPosts: PostItem[] = [
+  {
+    id: 1,
+    title: 'First time using a menstrual cup — practical tips',
+    content:
+      'I just switched to a menstrual cup this cycle and would love practical advice on folding techniques and sterilization.',
+    category: 'questions',
+    author: 'Anonymous Member',
+    isAnonymous: true,
+    likes: 24,
+    comments: 8,
+    timeAgo: '2h ago',
+    tags: ['menstrual cup', 'tips'],
+    isVerified: false,
+  },
+  {
+    id: 2,
+    title: 'Heat therapy and gentle yoga for period cramps',
+    content:
+      'Using a warm compress for twenty minutes alongside slow hip stretches noticeably eased day-one cramping.',
+    category: 'tips',
+    author: 'Wellness Advocate',
+    isAnonymous: false,
+    likes: 45,
+    comments: 12,
+    timeAgo: '5h ago',
+    tags: ['cramps', 'self-care'],
+    isVerified: true,
+  },
+  {
+    id: 3,
+    title: 'Navigating irregular cycle intervals',
+    content:
+      'My cycles have varied by a week over the last six months. Sharing how tracking sleep and stress helped before seeing a clinician.',
+    category: 'support',
+    author: 'Anonymous Member',
+    isAnonymous: true,
+    likes: 18,
+    comments: 15,
+    timeAgo: '1d ago',
+    tags: ['irregular cycles', 'support'],
+    isVerified: false,
+  },
+  {
+    id: 4,
+    title: 'Comparing reusable pads, cups, and period underwear',
+    content:
+      'Notes after a full year testing reusable options across heavy and light days, focusing on comfort and wash routines.',
+    category: 'tips',
+    author: 'Sustainability Lead',
+    isAnonymous: false,
+    likes: 67,
+    comments: 23,
+    timeAgo: '2d ago',
+    tags: ['sustainable', 'review'],
+    isVerified: true,
+  },
+  {
+    id: 5,
+    title: 'Preparing questions for a gynecologist visit',
+    content:
+      'Bringing exported cycle length and flow intensity notes made it much easier to explain severe pain clearly.',
+    category: 'questions',
+    author: 'Anonymous Member',
+    isAnonymous: true,
+    likes: 31,
+    comments: 19,
+    timeAgo: '3d ago',
+    tags: ['doctor', 'health'],
+    isVerified: false,
+  },
+]
+
+const tabs = [
+  { id: 'all', label: 'All posts' },
+  { id: 'questions', label: 'Questions' },
+  { id: 'tips', label: 'Tips' },
+  { id: 'support', label: 'Support' },
+] as const
 
 export default function CommunityPage() {
-  const [activeTab, setActiveTab] = useState('all')
+  const [activeTab, setActiveTab] = useState<'all' | 'questions' | 'tips' | 'support'>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [posts, setPosts] = useState<PostItem[]>(initialPosts)
+  const [showCompose, setShowCompose] = useState(false)
+  const [newTitle, setNewTitle] = useState('')
+  const [newContent, setNewContent] = useState('')
+  const [newCategory, setNewCategory] = useState<'questions' | 'tips' | 'support'>('questions')
+  const [anonymous, setAnonymous] = useState(true)
 
-  const tabs = [
-    { id: 'all', label: 'All Posts', icon: <MessageCircle className="w-5 h-5" /> },
-    { id: 'questions', label: 'Questions', icon: <MessageCircle className="w-5 h-5" /> },
-    { id: 'tips', label: 'Tips', icon: <Heart className="w-5 h-5" /> },
-    { id: 'support', label: 'Support', icon: <Users className="w-5 h-5" /> }
-  ]
-
-  const communityPosts = [
-    {
-      id: 1,
-      title: 'First time using a menstrual cup - any tips?',
-      content: 'I\'m 19 and just got my first menstrual cup. I\'m a bit nervous about using it. Any advice from experienced users?',
-      category: 'questions',
-      author: 'Anonymous User',
-      isAnonymous: true,
-      likes: 24,
-      comments: 8,
-      timeAgo: '2 hours ago',
-      tags: ['menstrual cup', 'first time', 'tips'],
-      isVerified: false
-    },
-    {
-      id: 2,
-      title: 'Natural remedies for period cramps',
-      content: 'I\'ve been using heat therapy and gentle yoga for my cramps and it\'s been really helpful. Here are some other natural remedies that work for me...',
-      category: 'tips',
-      author: 'Wellness Warrior',
-      isAnonymous: false,
-      likes: 45,
-      comments: 12,
-      timeAgo: '5 hours ago',
-      tags: ['cramps', 'natural remedies', 'wellness'],
-      isVerified: true
-    },
-    {
-      id: 3,
-      title: 'Feeling overwhelmed with irregular cycles',
-      content: 'My periods have been irregular for the past 6 months and I\'m feeling really anxious about it. Has anyone else experienced this?',
-      category: 'support',
-      author: 'Anonymous User',
-      isAnonymous: true,
-      likes: 18,
-      comments: 15,
-      timeAgo: '1 day ago',
-      tags: ['irregular cycles', 'anxiety', 'support'],
-      isVerified: false
-    },
-    {
-      id: 4,
-      title: 'Sustainable period products comparison',
-      content: 'I\'ve tried various eco-friendly period products over the past year. Here\'s my honest review of menstrual cups, period underwear, and organic pads...',
-      category: 'tips',
-      author: 'Eco Advocate',
-      isAnonymous: false,
-      likes: 67,
-      comments: 23,
-      timeAgo: '2 days ago',
-      tags: ['sustainable', 'products', 'review'],
-      isVerified: true
-    },
-    {
-      id: 5,
-      title: 'How to talk to your doctor about period pain',
-      content: 'I\'ve been experiencing severe period pain but I\'m nervous about bringing it up with my doctor. Any advice on how to have this conversation?',
-      category: 'questions',
-      author: 'Anonymous User',
-      isAnonymous: true,
-      likes: 31,
-      comments: 19,
-      timeAgo: '3 days ago',
-      tags: ['doctor', 'pain', 'health'],
-      isVerified: false
-    }
-  ]
-
-  const filteredPosts = communityPosts.filter(post => {
+  const filteredPosts = posts.filter((post) => {
     const matchesTab = activeTab === 'all' || post.category === activeTab
-    const matchesSearch = post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         post.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         post.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+    const q = searchQuery.toLowerCase()
+    const matchesSearch =
+      !q ||
+      post.title.toLowerCase().includes(q) ||
+      post.content.toLowerCase().includes(q) ||
+      post.tags.some((t) => t.toLowerCase().includes(q))
     return matchesTab && matchesSearch
   })
 
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'questions': return 'bg-blue-500/20 text-blue-400 border-blue-500/30'
-      case 'tips': return 'bg-green-500/20 text-green-400 border-green-500/30'
-      case 'support': return 'bg-purple-500/20 text-purple-400 border-purple-500/30'
-      default: return 'bg-charcoal-500/20 text-charcoal-400 border-charcoal-500/30'
+  const toggleLike = (id: number) => {
+    setPosts((prev) =>
+      prev.map((post) => (post.id === id ? { ...post, likes: post.likes + 1 } : post))
+    )
+  }
+
+  const handlePublish = () => {
+    if (!newTitle.trim() || !newContent.trim()) {
+      toast.error('Enter both a title and message')
+      return
     }
+    const created: PostItem = {
+      id: Date.now(),
+      title: newTitle.trim(),
+      content: newContent.trim(),
+      category: newCategory,
+      author: anonymous ? 'Anonymous Member' : 'Community Member',
+      isAnonymous: anonymous,
+      likes: 0,
+      comments: 0,
+      timeAgo: 'Just now',
+      tags: [newCategory],
+      isVerified: false,
+    }
+    setPosts((prev) => [created, ...prev])
+    setNewTitle('')
+    setNewContent('')
+    setShowCompose(false)
+    toast.success('Post added to feed')
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-crimson-900">
-      {/* Header */}
-      <div className="p-6 pb-4">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/dashboard" className="flex items-center space-x-2 text-charcoal-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-6 h-6" />
-            <span>Back</span>
-          </Link>
-          
-          <div className="flex items-center space-x-2">
-            <Users className="w-6 h-6 text-crimson-500" />
-            <h1 className="text-2xl font-bold text-white">Truth Circle</h1>
-          </div>
-          
-          <button className="p-2 bg-crimson-600 hover:bg-crimson-700 rounded-full transition-colors">
-            <Plus className="w-6 h-6 text-white" />
-          </button>
-        </div>
-
-        {/* Community Guidelines */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="card-dark p-4 mb-6 bg-gradient-to-r from-crimson-600/20 to-softPink-600/20 border border-crimson-500/30"
+    <AppShell
+      title="Truth Circle"
+      subtitle="Moderated peer discussions with optional anonymous posting"
+      action={
+        <button
+          type="button"
+          onClick={() => setShowCompose(true)}
+          className="btn-primary py-2 px-4 text-xs sm:text-sm"
         >
-          <div className="flex items-start space-x-3">
-            <Shield className="w-6 h-6 text-crimson-500 mt-0.5" />
-            <div>
-              <h3 className="text-white font-semibold mb-1">Safe Space Guidelines</h3>
-              <p className="text-charcoal-300 text-sm">
-                This is a supportive community. Be kind, respectful, and remember that everyone&apos;s experience is valid. 
-                Anonymous posting is available for sensitive topics.
-              </p>
+          <Plus className="w-4 h-4" strokeWidth={1.5} />
+          <span>New post</span>
+        </button>
+      }
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 space-y-4">
+          {/* Controls */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search
+                className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2"
+                strokeWidth={1.5}
+              />
+              <input
+                type="text"
+                placeholder="Search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="input-surface pl-10"
+              />
+            </div>
+
+            <div className="flex items-center gap-1 bg-[var(--bg-card)] border border-[color:var(--hairline)] p-1 rounded-lg">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
+                    activeTab === tab.id
+                      ? 'bg-[var(--bg-raised)] text-[var(--ink-primary)] border border-[color:var(--hairline-strong)]'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] border border-transparent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
-        </motion.div>
 
-        {/* Search Bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="relative mb-6"
-        >
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-charcoal-400" />
-          <input
-            type="text"
-            placeholder="Search posts, questions, and tips..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-charcoal-800 border border-charcoal-700 rounded-xl text-white placeholder-charcoal-400 focus:outline-none focus:border-crimson-500 transition-colors"
-          />
-        </motion.div>
-
-        {/* Tab Navigation */}
-        <div className="flex space-x-1 bg-charcoal-800 p-1 rounded-xl mb-6">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`
-                flex-1 flex items-center justify-center space-x-2 py-3 px-4 rounded-lg transition-all
-                ${activeTab === tab.id
-                  ? 'bg-crimson-600 text-white'
-                  : 'text-charcoal-400 hover:text-white hover:bg-charcoal-700'
-                }
-              `}
-            >
-              {tab.icon}
-              <span className="font-medium">{tab.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="px-6 space-y-4 pb-20">
-        {/* Featured Post */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="card-dark p-6 bg-gradient-to-r from-softPink-600/20 to-crimson-600/20 border border-softPink-500/30"
-        >
-          <div className="flex items-start space-x-4">
-            <div className="text-3xl">🌟</div>
-            <div className="flex-1">
-              <div className="flex items-center space-x-2 mb-2">
-                <span className="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full border border-green-500/30">
-                  Featured
-                </span>
-                <span className="px-2 py-1 bg-blue-500/20 text-blue-400 text-xs rounded-full border border-blue-500/30">
-                  Tips
-                </span>
-              </div>
-              <h2 className="text-lg font-bold text-white mb-2">Building a Supportive Community</h2>
-              <p className="text-charcoal-300 text-sm mb-4">
-                Share your experiences, ask questions, and support each other in this safe space. 
-                Remember, every question is valid and every experience matters.
-              </p>
-              <div className="flex items-center space-x-4 text-sm text-charcoal-400">
-                <span>❤️ 89 likes</span>
-                <span>💬 23 comments</span>
-                <span>2 days ago</span>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Community Posts */}
-        {filteredPosts.map((post, index) => (
-          <motion.div
-            key={post.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className="card-dark p-4 hover:scale-[1.01] transition-transform cursor-pointer"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-crimson-500 to-softPink-500 rounded-full flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">
-                    {post.isAnonymous ? '?' : post.author.charAt(0)}
-                  </span>
-                </div>
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="text-white font-medium">
-                      {post.isAnonymous ? 'Anonymous User' : post.author}
-                    </span>
-                    {post.isVerified && (
-                      <div className="w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
-                        <span className="text-white text-xs">✓</span>
+          {/* Posts Feed */}
+          <div className="space-y-3">
+            {filteredPosts.map((post) => (
+              <article key={post.id} className="card-dark p-5 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--bg-raised)] border border-[color:var(--hairline)] flex items-center justify-center text-xs font-mono text-[var(--ink-primary)] shrink-0">
+                      {post.isAnonymous ? 'A' : post.author.charAt(0)}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-medium text-[var(--ink-primary)] truncate">
+                          {post.author}
+                        </span>
+                        {post.isVerified && (
+                          <Check
+                            className="w-3.5 h-3.5 text-[var(--positive)] shrink-0"
+                            strokeWidth={1.75}
+                          />
+                        )}
                       </div>
-                    )}
+                      <p className="text-xs font-mono text-[var(--ink-muted)]">{post.timeAgo}</p>
+                    </div>
                   </div>
-                  <span className="text-charcoal-400 text-sm">{post.timeAgo}</span>
-                </div>
-              </div>
-              <span className={`px-2 py-1 text-xs rounded-full border ${getCategoryColor(post.category)}`}>
-                {post.category}
-              </span>
-            </div>
 
-            <h3 className="text-white font-semibold mb-2">{post.title}</h3>
-            <p className="text-charcoal-300 text-sm mb-3 line-clamp-2">{post.content}</p>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4 text-sm text-charcoal-400">
-                <button className="flex items-center space-x-1 hover:text-crimson-400 transition-colors">
-                  <Heart className="w-4 h-4" />
-                  <span>{post.likes}</span>
-                </button>
-                <button className="flex items-center space-x-1 hover:text-crimson-400 transition-colors">
-                  <MessageCircle className="w-4 h-4" />
-                  <span>{post.comments}</span>
-                </button>
-              </div>
-              
-              <div className="flex items-center space-x-2">
-                {post.tags.slice(0, 2).map((tag, tagIndex) => (
-                  <span key={tagIndex} className="px-2 py-1 bg-charcoal-700 text-charcoal-300 text-xs rounded-full">
-                    #{tag}
+                  <span className="px-2.5 py-0.5 rounded-md bg-[var(--bg-raised)] border border-[color:var(--hairline)] text-xs text-[var(--ink-secondary)] capitalize">
+                    {post.category}
                   </span>
-                ))}
-                {post.tags.length > 2 && (
-                  <span className="text-charcoal-400 text-xs">+{post.tags.length - 2}</span>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        ))}
+                </div>
 
-        {/* Load More */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="text-center py-6"
-        >
-          <button className="btn-secondary">
-            Load More Posts
-          </button>
-        </motion.div>
+                <div>
+                  <h3 className="text-base font-medium text-[var(--ink-primary)] mb-1">
+                    {post.title}
+                  </h3>
+                  <p className="text-sm leading-6 text-[var(--ink-secondary)]">{post.content}</p>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-[color:var(--hairline)]">
+                  <div className="flex items-center gap-4 text-xs text-[var(--ink-muted)] font-mono tabular-nums">
+                    <button
+                      type="button"
+                      onClick={() => toggleLike(post.id)}
+                      className="inline-flex items-center gap-1.5 hover:text-[var(--ink-primary)] transition-colors"
+                    >
+                      <Heart className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>{post.likes}</span>
+                    </button>
+                    <span className="inline-flex items-center gap-1.5">
+                      <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>{post.comments}</span>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {post.tags.slice(0, 2).map((tag) => (
+                      <span
+                        key={tag}
+                        className="text-[11px] font-mono text-[var(--ink-muted)]"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        {/* Right Guidelines Panel */}
+        <aside className="lg:col-span-4 space-y-4">
+          <div className="card-dark space-y-3">
+            <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+              <h2 className="text-sm font-medium text-[var(--ink-primary)]">
+                Safe space guidelines
+              </h2>
+            </div>
+            <p className="text-xs leading-5 text-[var(--ink-secondary)]">
+              Be kind, respectful, and remember that everyone&apos;s experience is valid. Anonymous posting stays enabled by default for sensitive questions.
+            </p>
+          </div>
+        </aside>
       </div>
 
-      {/* Floating Action Button */}
-      <motion.button
-        initial={{ opacity: 0, scale: 0 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.5 }}
-        className="fixed bottom-20 right-6 w-14 h-14 bg-crimson-600 hover:bg-crimson-700 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all z-10"
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-      >
-        <Plus className="w-6 h-6 text-white" />
-      </motion.button>
-    </div>
+      {showCompose && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => setShowCompose(false)}
+        >
+          <div
+            className="card-dark max-w-lg w-full p-6 space-y-4 border-[color:var(--hairline-strong)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-medium text-[var(--ink-primary)]">New post</h2>
+              <button
+                type="button"
+                onClick={() => setShowCompose(false)}
+                className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <input
+              type="text"
+              placeholder="Title"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="input-surface"
+            />
+
+            <div className="flex items-center gap-2">
+              {(['questions', 'tips', 'support'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setNewCategory(cat)}
+                  className={`px-3 py-1.5 rounded-lg border text-xs capitalize ${
+                    newCategory === cat
+                      ? 'bg-[var(--bg-raised)] border-[color:var(--accent)] text-[var(--ink-primary)]'
+                      : 'bg-[var(--bg-deep)] border-[color:var(--hairline)] text-[var(--ink-secondary)]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={4}
+              placeholder="Share a question or experience"
+              value={newContent}
+              onChange={(e) => setNewContent(e.target.value)}
+              className="input-surface resize-none"
+            />
+
+            <label className="flex items-center gap-2 text-xs text-[var(--ink-secondary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={anonymous}
+                onChange={(e) => setAnonymous(e.target.checked)}
+              />
+              <span>Post anonymously</span>
+            </label>
+
+            <button type="button" onClick={handlePublish} className="btn-primary w-full">
+              Publish post
+            </button>
+          </div>
+        </div>
+      )}
+    </AppShell>
   )
 }

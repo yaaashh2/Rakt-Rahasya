@@ -1,331 +1,385 @@
 'use client'
 
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowLeft, User, Settings, Download, Shield, Globe, Heart, Calendar, Activity } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ArrowRight, Download, Globe, LogOut, Save, Shield, User } from 'lucide-react'
+import toast from 'react-hot-toast'
+import AppShell from '@/components/AppShell'
+import {
+  UserProfile,
+  getProfile,
+  getStoredLogs,
+  getStoredProfile,
+  hasAuthToken,
+  saveStoredProfile,
+  updateProfile,
+} from '@/lib/api'
+
+const avatars = [
+  { id: 1, initial: 'AR', name: 'Aria' },
+  { id: 2, initial: 'MY', name: 'Maya' },
+  { id: 3, initial: 'ZR', name: 'Zara' },
+  { id: 4, initial: 'LN', name: 'Luna' },
+  { id: 5, initial: 'NV', name: 'Nova' },
+  { id: 6, initial: 'IR', name: 'Iris' },
+  { id: 7, initial: 'SG', name: 'Sage' },
+  { id: 8, initial: 'RB', name: 'Ruby' },
+  { id: 9, initial: 'VR', name: 'Vera' },
+]
 
 export default function ProfilePage() {
-  const [activeTab, setActiveTab] = useState('profile')
+  const router = useRouter()
+  const [activeTab, setActiveTab] = useState<'profile' | 'health'>('profile')
   const [selectedAvatar, setSelectedAvatar] = useState(1)
+  const [profile, setProfile] = useState<Partial<UserProfile> | null>(null)
+  const [signedIn, setSignedIn] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
 
-  const tabs = [
-    { id: 'profile', label: 'Profile', icon: <User className="w-5 h-5" /> },
-    { id: 'health', label: 'Health Info', icon: <Heart className="w-5 h-5" /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className="w-5 h-5" /> }
-  ]
+  const [age, setAge] = useState(22)
+  const [weight, setWeight] = useState(58)
+  const [cycleLength, setCycleLength] = useState(28)
+  const [periodLength, setPeriodLength] = useState(5)
+  const [lastPeriod, setLastPeriod] = useState('2026-12-24')
 
-  const avatars = [
-    { id: 1, emoji: '👩', name: 'Aria' },
-    { id: 2, emoji: '👩‍🦱', name: 'Maya' },
-    { id: 3, emoji: '👩‍🦰', name: 'Zara' },
-    { id: 4, emoji: '👩‍🦳', name: 'Luna' },
-    { id: 5, emoji: '👩‍🦲', name: 'Nova' },
-    { id: 6, emoji: '👩‍🦯', name: 'Iris' },
-    { id: 7, emoji: '👩‍🦼', name: 'Sage' },
-    { id: 8, emoji: '👩‍🦽', name: 'Ruby' },
-    { id: 9, emoji: '👩‍⚕️', name: 'Vera' }
-  ]
+  useEffect(() => {
+    setSignedIn(hasAuthToken())
+    const local = getStoredProfile()
+    if (local) {
+      setProfile(local)
+      if (local.avatar) setSelectedAvatar(Number(local.avatar) || 1)
+      if (local.age) setAge(local.age)
+      if (local.weight) setWeight(local.weight)
+      if (local.cycleLength) setCycleLength(local.cycleLength)
+      if (local.periodLength) setPeriodLength(local.periodLength)
+      if (local.lastPeriodDate) setLastPeriod(local.lastPeriodDate.slice(0, 10))
+    }
 
-  const healthInfo = {
-    age: 22,
-    weight: 58,
-    cycleLength: 28,
-    periodLength: 5,
-    lastPeriod: '2024-01-01',
-    averageCycle: 28,
-    totalCycles: 12
+    if (!hasAuthToken()) return
+
+    getProfile()
+      .then((data) => {
+        setProfile(data)
+        setSelectedAvatar(Number(data.avatar) || 1)
+        if (data.age) setAge(data.age)
+        if (data.weight) setWeight(data.weight)
+        if (data.cycleLength) setCycleLength(data.cycleLength)
+        if (data.periodLength) setPeriodLength(data.periodLength)
+        if (data.lastPeriodDate) setLastPeriod(data.lastPeriodDate.slice(0, 10))
+      })
+      .catch(() => {
+        // Keep local data silently if offline
+      })
+  }, [])
+
+  const handleSaveHealth = async () => {
+    setIsSaving(true)
+    const updates: Partial<UserProfile> = {
+      avatar: String(selectedAvatar),
+      age: Number(age),
+      weight: Number(weight),
+      cycleLength: Number(cycleLength),
+      periodLength: Number(periodLength),
+      lastPeriodDate: lastPeriod,
+    }
+    saveStoredProfile(updates)
+    try {
+      if (hasAuthToken()) {
+        await updateProfile(updates)
+        toast.success('Profile synced to account')
+      } else {
+        toast.success('Profile saved locally')
+      }
+    } catch {
+      toast.success('Profile saved locally')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
-  const stats = [
-    { label: 'Cycles Tracked', value: healthInfo.totalCycles, icon: <Calendar className="w-5 h-5" /> },
-    { label: 'Days Logged', value: 156, icon: <Activity className="w-5 h-5" /> },
-    { label: 'Insights Generated', value: 8, icon: <Heart className="w-5 h-5" /> }
-  ]
+  const handleExportCsv = () => {
+    const logs = getStoredLogs()
+    const rows = [
+      ['Date', 'Flow', 'Mood', 'Symptoms', 'SelfCare', 'Notes'].join(','),
+      ...logs.map((l) =>
+        [
+          l.date.slice(0, 10),
+          l.flowIntensity,
+          l.mood,
+          `"${l.symptoms.join('; ')}"`,
+          `"${l.selfCare.join('; ')}"`,
+          `"${(l.notes || '').replace(/"/g, '""')}"`,
+        ].join(',')
+      ),
+    ].join('\n')
+    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'rakt-rahasya-cycle-logs.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success('Exported CSV')
+  }
+
+  const handleSignOut = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    setSignedIn(false)
+    toast.success('Signed out')
+    router.push('/login')
+  }
+
+  const selectedAvatarObj = avatars.find((a) => a.id === selectedAvatar) || avatars[0]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-crimson-900">
-      {/* Header */}
-      <div className="p-6 pb-4">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/dashboard" className="flex items-center space-x-2 text-charcoal-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-6 h-6" />
-            <span>Back</span>
-          </Link>
-          
-          <div className="flex items-center space-x-2">
-            <User className="w-6 h-6 text-crimson-500" />
-            <h1 className="text-2xl font-bold text-white">Profile</h1>
-          </div>
-          
-          <Link href="/settings" className="p-2 text-charcoal-400 hover:text-white transition-colors">
-            <Settings className="w-6 h-6" />
-          </Link>
+    <AppShell
+      title="Profile"
+      subtitle={profile?.name ? `Member: ${profile.name}` : 'Personal baseline and avatar settings'}
+      action={
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('profile')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              activeTab === 'profile'
+                ? 'bg-[var(--bg-raised)] border-[color:var(--hairline-strong)] text-[var(--ink-primary)]'
+                : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            Account
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('health')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              activeTab === 'health'
+                ? 'bg-[var(--bg-raised)] border-[color:var(--hairline-strong)] text-[var(--ink-primary)]'
+                : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            Health baseline
+          </button>
         </div>
-
-        {/* Tab Navigation */}
-        <div className="flex space-x-1 bg-charcoal-800 p-1 rounded-xl mb-6">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`
-                flex-1 flex items-center justify-center space-x-2 py-3 px-4 rounded-lg transition-all
-                ${activeTab === tab.id
-                  ? 'bg-crimson-600 text-white'
-                  : 'text-charcoal-400 hover:text-white hover:bg-charcoal-700'
-                }
-              `}
-            >
-              {tab.icon}
-              <span className="font-medium">{tab.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="px-6 space-y-6 pb-20">
-        {activeTab === 'profile' && (
-          <>
-            {/* Profile Header */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="card-dark text-center p-6"
-            >
-              <div className="w-24 h-24 bg-gradient-to-br from-crimson-500 to-softPink-500 rounded-full mx-auto mb-4 flex items-center justify-center text-4xl">
-                {avatars.find(a => a.id === selectedAvatar)?.emoji}
-              </div>
-              <h2 className="text-2xl font-bold text-white mb-2">Welcome back!</h2>
-              <p className="text-charcoal-300 mb-6">Manage your profile and preferences</p>
-              
-              <div className="grid grid-cols-3 gap-4">
-                {stats.map((stat, index) => (
-                  <div key={index} className="text-center">
-                    <div className="text-2xl font-bold text-crimson-500 mb-1">{stat.value}</div>
-                    <div className="text-sm text-charcoal-400">{stat.label}</div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-
-            {/* Avatar Selection */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="card-dark"
-            >
-              <h3 className="text-lg font-semibold text-white mb-4">Choose Your Avatar</h3>
-              <div className="grid grid-cols-3 gap-3">
-                {avatars.map((avatar) => (
-                  <motion.button
-                    key={avatar.id}
-                    onClick={() => setSelectedAvatar(avatar.id)}
-                    className={`
-                      p-4 rounded-xl text-center transition-all
-                      ${selectedAvatar === avatar.id
-                        ? 'bg-crimson-500/20 border-2 border-crimson-500'
-                        : 'bg-charcoal-700 hover:bg-charcoal-600 border-2 border-transparent'
-                      }
-                    `}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <div className="text-3xl mb-2">{avatar.emoji}</div>
-                    <div className="text-sm text-charcoal-300">{avatar.name}</div>
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
-
-            {/* Quick Actions */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="space-y-3"
-            >
-              <button className="card-dark p-4 flex items-center justify-between hover:scale-[1.02] transition-transform">
-                <div className="flex items-center space-x-3">
-                  <Download className="w-6 h-6 text-green-400" />
-                  <div>
-                    <div className="text-white font-medium">Export Data</div>
-                    <div className="text-sm text-charcoal-400">Download your cycle data as CSV</div>
-                  </div>
+      }
+    >
+      {activeTab === 'profile' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-5 space-y-6">
+            <div className="card-dark space-y-5">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-xl bg-[var(--bg-raised)] border border-[color:var(--hairline-strong)] flex items-center justify-center font-mono text-base font-medium text-[var(--ink-primary)]">
+                  {selectedAvatarObj.initial}
                 </div>
-                <ArrowLeft className="w-5 h-5 text-charcoal-400 rotate-180" />
-              </button>
-
-              <button className="card-dark p-4 flex items-center justify-between hover:scale-[1.02] transition-transform">
-                <div className="flex items-center space-x-3">
-                  <Shield className="w-6 h-6 text-blue-400" />
-                  <div>
-                    <div className="text-white font-medium">Privacy Settings</div>
-                    <div className="text-sm text-charcoal-400">Manage your data privacy</div>
-                  </div>
-                </div>
-                <ArrowLeft className="w-5 h-5 text-charcoal-400 rotate-180" />
-              </button>
-
-              <button className="card-dark p-4 flex items-center justify-between hover:scale-[1.02] transition-transform">
-                <div className="flex items-center space-x-3">
-                  <Globe className="w-6 h-6 text-purple-400" />
-                  <div>
-                    <div className="text-white font-medium">Language</div>
-                    <div className="text-sm text-charcoal-400">English • हिंदी</div>
-                  </div>
-                </div>
-                <ArrowLeft className="w-5 h-5 text-charcoal-400 rotate-180" />
-              </button>
-            </motion.div>
-          </>
-        )}
-
-        {activeTab === 'health' && (
-          <>
-            {/* Health Information */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="card-dark"
-            >
-              <h3 className="text-lg font-semibold text-white mb-4">Health Information</h3>
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm text-charcoal-400 mb-1 block">Age</label>
-                    <input
-                      type="number"
-                      value={healthInfo.age}
-                      className="w-full p-3 bg-charcoal-700 border border-charcoal-600 rounded-lg text-white focus:outline-none focus:border-crimson-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-charcoal-400 mb-1 block">Weight (kg)</label>
-                    <input
-                      type="number"
-                      value={healthInfo.weight}
-                      className="w-full p-3 bg-charcoal-700 border border-charcoal-600 rounded-lg text-white focus:outline-none focus:border-crimson-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm text-charcoal-400 mb-1 block">Cycle Length (days)</label>
-                    <input
-                      type="number"
-                      value={healthInfo.cycleLength}
-                      className="w-full p-3 bg-charcoal-700 border border-charcoal-600 rounded-lg text-white focus:outline-none focus:border-crimson-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-charcoal-400 mb-1 block">Period Length (days)</label>
-                    <input
-                      type="number"
-                      value={healthInfo.periodLength}
-                      className="w-full p-3 bg-charcoal-700 border border-charcoal-600 rounded-lg text-white focus:outline-none focus:border-crimson-500"
-                    />
-                  </div>
-                </div>
-
                 <div>
-                  <label className="text-sm text-charcoal-400 mb-1 block">Last Period Date</label>
-                  <input
-                    type="date"
-                    value={healthInfo.lastPeriod}
-                    className="w-full p-3 bg-charcoal-700 border border-charcoal-600 rounded-lg text-white focus:outline-none focus:border-crimson-500"
-                  />
+                  <h2 className="text-lg font-medium text-[var(--ink-primary)]">
+                    {profile?.name || selectedAvatarObj.name}
+                  </h2>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    {signedIn ? profile?.email || 'Connected account' : 'Local browser profile'}
+                  </p>
                 </div>
               </div>
-            </motion.div>
 
-            {/* Cycle Statistics */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="card-dark"
-            >
-              <h3 className="text-lg font-semibold text-white mb-4">Cycle Statistics</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="text-center p-4 bg-charcoal-700 rounded-lg">
-                  <div className="text-2xl font-bold text-crimson-500 mb-1">{healthInfo.averageCycle}</div>
-                  <div className="text-sm text-charcoal-400">Average Cycle</div>
+              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[color:var(--hairline)]">
+                <div>
+                  <p className="text-xs text-[var(--ink-muted)]">Cycle</p>
+                  <p className="text-lg font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+                    {cycleLength}d
+                  </p>
                 </div>
-                <div className="text-center p-4 bg-charcoal-700 rounded-lg">
-                  <div className="text-2xl font-bold text-softPink-500 mb-1">{healthInfo.totalCycles}</div>
-                  <div className="text-sm text-charcoal-400">Total Cycles</div>
+                <div>
+                  <p className="text-xs text-[var(--ink-muted)]">Period</p>
+                  <p className="text-lg font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+                    {periodLength}d
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[var(--ink-muted)]">Age</p>
+                  <p className="text-lg font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+                    {age}
+                  </p>
                 </div>
               </div>
-            </motion.div>
-          </>
-        )}
+            </div>
 
-        {activeTab === 'settings' && (
-          <>
-            {/* Notification Settings */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="card-dark"
-            >
-              <h3 className="text-lg font-semibold text-white mb-4">Notifications</h3>
-              <div className="space-y-4">
-                {[
-                  { label: 'Period Reminders', description: 'Get notified before your period starts' },
-                  { label: 'Ovulation Alerts', description: 'Know when you\'re most fertile' },
-                  { label: 'Water Reminders', description: 'Stay hydrated throughout the day' },
-                  { label: 'Self-Care Prompts', description: 'Gentle reminders to take care of yourself' }
-                ].map((setting, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-charcoal-700 rounded-lg">
+            <div className="card-dark p-0 overflow-hidden divide-y divide-[color:var(--hairline)]">
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-[var(--bg-raised)]/60 transition-colors"
+              >
+                <div className="flex items-center gap-3 text-left">
+                  <Download className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                  <div>
+                    <p className="text-sm font-medium text-[var(--ink-primary)]">Export CSV</p>
+                    <p className="text-xs text-[var(--ink-muted)]">Download recorded cycle logs</p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+              </button>
+
+              <Link
+                href="/settings"
+                className="px-5 py-3.5 flex items-center justify-between hover:bg-[var(--bg-raised)]/60 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <Shield className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                  <div>
+                    <p className="text-sm font-medium text-[var(--ink-primary)]">Privacy &amp; theme</p>
+                    <p className="text-xs text-[var(--ink-muted)]">Manage notifications and appearance</p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+              </Link>
+
+              <div className="px-5 py-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Globe className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                  <div>
+                    <p className="text-sm font-medium text-[var(--ink-primary)]">Languages</p>
+                    <p className="text-xs text-[var(--ink-muted)]">English · Hindi support</p>
+                  </div>
+                </div>
+              </div>
+
+              {signedIn ? (
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-[var(--bg-raised)]/60 transition-colors text-left"
+                >
+                  <div className="flex items-center gap-3">
+                    <LogOut className="w-4 h-4 text-[var(--accent)]" strokeWidth={1.5} />
+                    <span className="text-sm font-medium text-[var(--ink-primary)]">Sign out</span>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="px-5 py-3.5 flex items-center justify-between hover:bg-[var(--bg-raised)]/60 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <User className="w-4 h-4 text-[var(--accent)]" strokeWidth={1.5} />
                     <div>
-                      <div className="text-white font-medium">{setting.label}</div>
-                      <div className="text-sm text-charcoal-400">{setting.description}</div>
+                      <p className="text-sm font-medium text-[var(--ink-primary)]">Sign in or register</p>
+                      <p className="text-xs text-[var(--ink-muted)]">Connect your Express backend account</p>
                     </div>
-                    <button className="w-12 h-6 bg-crimson-600 rounded-full relative">
-                      <div className="w-5 h-5 bg-white rounded-full absolute right-0.5 top-0.5"></div>
-                    </button>
                   </div>
-                ))}
-              </div>
-            </motion.div>
+                  <ArrowRight className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                </Link>
+              )}
+            </div>
+          </div>
 
-            {/* Privacy Settings */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="card-dark"
+          <div className="lg:col-span-7 card-dark space-y-4">
+            <h2 className="text-base font-medium text-[var(--ink-primary)]">Profile badge</h2>
+            <div className="grid grid-cols-3 gap-3">
+              {avatars.map((avatar) => (
+                <button
+                  key={avatar.id}
+                  type="button"
+                  onClick={() => setSelectedAvatar(avatar.id)}
+                  className={`p-4 rounded-xl border text-center transition-colors duration-150 ${
+                    selectedAvatar === avatar.id
+                      ? 'bg-[var(--bg-raised)] border-[color:var(--accent)]'
+                      : 'bg-[var(--bg-deep)] border-[color:var(--hairline)] hover:border-[color:var(--hairline-strong)]'
+                  }`}
+                >
+                  <div className="text-base font-mono font-medium text-[var(--ink-primary)] mb-1">
+                    {avatar.initial}
+                  </div>
+                  <div className="text-xs text-[var(--ink-secondary)]">{avatar.name}</div>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleSaveHealth}
+              disabled={isSaving}
+              className="btn-primary mt-2"
             >
-              <h3 className="text-lg font-semibold text-white mb-4">Privacy & Security</h3>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-3 bg-charcoal-700 rounded-lg">
-                  <div>
-                    <div className="text-white font-medium">Anonymous Mode</div>
-                    <div className="text-sm text-charcoal-400">Post anonymously in community</div>
-                  </div>
-                  <button className="w-12 h-6 bg-charcoal-600 rounded-full relative">
-                    <div className="w-5 h-5 bg-white rounded-full absolute left-0.5 top-0.5"></div>
-                  </button>
-                </div>
-                
-                <div className="flex items-center justify-between p-3 bg-charcoal-700 rounded-lg">
-                  <div>
-                    <div className="text-white font-medium">Data Sharing</div>
-                    <div className="text-sm text-charcoal-400">Allow anonymized data for research</div>
-                  </div>
-                  <button className="w-12 h-6 bg-charcoal-600 rounded-full relative">
-                    <div className="w-5 h-5 bg-white rounded-full absolute left-0.5 top-0.5"></div>
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </div>
-    </div>
+              <Save className="w-4 h-4" strokeWidth={1.5} />
+              <span>{isSaving ? 'Saving...' : 'Save profile badge'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'health' && (
+        <div className="max-w-xl card-dark space-y-5">
+          <h2 className="text-base font-medium text-[var(--ink-primary)]">Cycle baseline</h2>
+
+          <div className="grid grid-cols-2 gap-4">
+            <label className="block">
+              <span className="text-xs text-[var(--ink-secondary)] block mb-1.5">Age</span>
+              <input
+                type="number"
+                value={age}
+                onChange={(e) => setAge(Number(e.target.value))}
+                className="input-surface font-mono tabular-nums"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs text-[var(--ink-secondary)] block mb-1.5">Weight (kg)</span>
+              <input
+                type="number"
+                value={weight}
+                onChange={(e) => setWeight(Number(e.target.value))}
+                className="input-surface font-mono tabular-nums"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <label className="block">
+              <span className="text-xs text-[var(--ink-secondary)] block mb-1.5">
+                Cycle length (days)
+              </span>
+              <input
+                type="number"
+                value={cycleLength}
+                onChange={(e) => setCycleLength(Number(e.target.value))}
+                className="input-surface font-mono tabular-nums"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs text-[var(--ink-secondary)] block mb-1.5">
+                Period length (days)
+              </span>
+              <input
+                type="number"
+                value={periodLength}
+                onChange={(e) => setPeriodLength(Number(e.target.value))}
+                className="input-surface font-mono tabular-nums"
+              />
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="text-xs text-[var(--ink-secondary)] block mb-1.5">
+              Last period start date
+            </span>
+            <input
+              type="date"
+              value={lastPeriod}
+              onChange={(e) => setLastPeriod(e.target.value)}
+              className="input-surface font-mono tabular-nums"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={handleSaveHealth}
+            disabled={isSaving}
+            className="btn-primary w-full"
+          >
+            <Save className="w-4 h-4" strokeWidth={1.5} />
+            <span>{isSaving ? 'Saving...' : 'Save health baseline'}</span>
+          </button>
+        </div>
+      )}
+    </AppShell>
   )
 }

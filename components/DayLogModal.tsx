@@ -1,15 +1,58 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { X, Droplets, Activity, StickyNote, Heart, Save } from 'lucide-react'
+import { Save, X } from 'lucide-react'
 import { format } from 'date-fns'
+import toast from 'react-hot-toast'
+import { syncOrSaveCycleLog } from '@/lib/api'
 
 interface DayLogModalProps {
   date: Date
   onClose: () => void
-  onComplete: (data: any) => void
+  onComplete: (data: {
+    date: Date
+    flowIntensity: 'light' | 'medium' | 'heavy' | null
+    symptoms: string[]
+    mood: string
+    notes: string
+    selfCare: string[]
+  }) => void
 }
+
+const symptomOptions = [
+  'Cramps',
+  'Mood swings',
+  'Skin issues',
+  'Sleep issues',
+  'Bloating',
+  'Headache',
+  'Fatigue',
+  'Breast tenderness',
+  'Nausea',
+]
+
+const moodOptions = [
+  { id: 'happy', label: 'Happy' },
+  { id: 'sad', label: 'Sad' },
+  { id: 'anxious', label: 'Anxious' },
+  { id: 'irritable', label: 'Irritable' },
+  { id: 'energetic', label: 'Energetic' },
+  { id: 'tired', label: 'Tired' },
+  { id: 'calm', label: 'Calm' },
+  { id: 'stressed', label: 'Stressed' },
+]
+
+const selfCareOptions = [
+  'Meditation',
+  'Exercise',
+  'Yoga',
+  'Warm bath',
+  'Rest',
+  'Healthy eating',
+  'Journaling',
+  'Reading',
+  'Music',
+]
 
 export default function DayLogModal({ date, onClose, onComplete }: DayLogModalProps) {
   const [flowIntensity, setFlowIntensity] = useState<'light' | 'medium' | 'heavy' | null>(null)
@@ -19,246 +62,181 @@ export default function DayLogModal({ date, onClose, onComplete }: DayLogModalPr
   const [selfCare, setSelfCare] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const symptomOptions = [
-    'Cramps', 'Mood swings', 'Skin issues', 'Sleep issues', 
-    'Bloating', 'Headache', 'Fatigue', 'Breast tenderness', 'Nausea'
-  ]
-
-  const moodOptions = [
-    { id: 'happy', label: 'Happy', emoji: '😊' },
-    { id: 'sad', label: 'Sad', emoji: '😢' },
-    { id: 'anxious', label: 'Anxious', emoji: '😰' },
-    { id: 'irritable', label: 'Irritable', emoji: '😤' },
-    { id: 'energetic', label: 'Energetic', emoji: '⚡' },
-    { id: 'tired', label: 'Tired', emoji: '😴' },
-    { id: 'calm', label: 'Calm', emoji: '😌' },
-    { id: 'stressed', label: 'Stressed', emoji: '😫' }
-  ]
-
-  const selfCareOptions = [
-    'Meditation', 'Exercise', 'Yoga', 'Warm bath', 'Rest', 
-    'Healthy eating', 'Journaling', 'Reading', 'Music'
-  ]
-
   const handleSymptomToggle = (symptom: string) => {
-    setSymptoms(prev => 
-      prev.includes(symptom) 
-        ? prev.filter(s => s !== symptom)
-        : [...prev, symptom]
+    setSymptoms((prev) =>
+      prev.includes(symptom) ? prev.filter((s) => s !== symptom) : [...prev, symptom]
     )
   }
 
   const handleSelfCareToggle = (activity: string) => {
-    setSelfCare(prev => 
-      prev.includes(activity) 
-        ? prev.filter(s => s !== activity)
-        : [...prev, activity]
+    setSelfCare((prev) =>
+      prev.includes(activity) ? prev.filter((s) => s !== activity) : [...prev, activity]
     )
   }
 
   const handleSubmit = async () => {
+    if (!flowIntensity) return
     setIsSubmitting(true)
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    const logData = {
-      date,
-      flowIntensity,
-      symptoms,
-      mood,
-      notes,
-      selfCare,
-      timestamp: new Date()
+
+    try {
+      const result = await syncOrSaveCycleLog({
+        date: date.toISOString(),
+        flowIntensity,
+        symptoms,
+        mood: mood || 'calm',
+        notes,
+        selfCare,
+      }).catch(() => ({ synced: false }))
+
+      toast.success(result.synced ? 'Saved to account' : 'Saved locally')
+
+      onComplete({
+        date,
+        flowIntensity,
+        symptoms,
+        mood: mood || 'calm',
+        notes,
+        selfCare,
+      })
+    } finally {
+      setIsSubmitting(false)
     }
-    
-    onComplete(logData)
-    setIsSubmitting(false)
   }
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
-        onClick={onClose}
+    <div
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-[var(--bg-card)] border border-[color:var(--hairline-strong)] rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-6"
+        onClick={(e) => e.stopPropagation()}
       >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: 20 }}
-          className="bg-charcoal-800 rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
-          onClick={(e) => e.stopPropagation()}
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[color:var(--hairline)]">
+          <div>
+            <h2 className="text-lg font-medium text-[var(--ink-primary)]">Log entry</h2>
+            <p className="text-xs font-mono text-[var(--ink-muted)] mt-0.5">
+              {format(date, 'EEEE, MMM d, yyyy')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="p-2 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-raised)] transition-colors duration-150"
+          >
+            <X className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2.5">Flow intensity</p>
+          <div className="grid grid-cols-3 gap-2.5">
+            {(
+              [
+                { value: 'light', label: 'Light', description: 'Spotting or light' },
+                { value: 'medium', label: 'Medium', description: 'Regular flow' },
+                { value: 'heavy', label: 'Heavy', description: 'Frequent changes' },
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setFlowIntensity(option.value)}
+                className={`p-3 rounded-lg border text-left transition-colors duration-150 ${
+                  flowIntensity === option.value
+                    ? 'bg-[var(--bg-raised)] border-[color:var(--accent)]'
+                    : 'bg-[var(--bg-deep)] border-[color:var(--hairline)] hover:border-[color:var(--hairline-strong)]'
+                }`}
+              >
+                <div className="text-sm font-medium text-[var(--ink-primary)]">{option.label}</div>
+                <div className="text-xs text-[var(--ink-muted)] mt-0.5">{option.description}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2.5">Mood</p>
+          <div className="grid grid-cols-4 gap-2">
+            {moodOptions.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => setMood(option.id)}
+                className={`py-2 px-3 rounded-lg border text-xs font-medium transition-colors duration-150 ${
+                  mood === option.id
+                    ? 'bg-[var(--bg-raised)] border-[color:var(--accent)] text-[var(--ink-primary)]'
+                    : 'bg-[var(--bg-deep)] border-[color:var(--hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2.5">Symptoms</p>
+          <div className="grid grid-cols-3 gap-2">
+            {symptomOptions.map((symptom) => (
+              <button
+                key={symptom}
+                type="button"
+                onClick={() => handleSymptomToggle(symptom)}
+                className={`py-2 px-3 rounded-lg border text-xs text-left transition-colors duration-150 ${
+                  symptoms.includes(symptom)
+                    ? 'bg-[var(--bg-raised)] border-[color:var(--hairline-strong)] text-[var(--ink-primary)] font-medium'
+                    : 'bg-[var(--bg-deep)] border-[color:var(--hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                {symptom}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2.5">Self-care</p>
+          <div className="grid grid-cols-3 gap-2">
+            {selfCareOptions.map((activity) => (
+              <button
+                key={activity}
+                type="button"
+                onClick={() => handleSelfCareToggle(activity)}
+                className={`py-2 px-3 rounded-lg border text-xs text-left transition-colors duration-150 ${
+                  selfCare.includes(activity)
+                    ? 'bg-[var(--bg-raised)] border-[color:var(--hairline-strong)] text-[var(--ink-primary)] font-medium'
+                    : 'bg-[var(--bg-deep)] border-[color:var(--hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                {activity}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2">Notes</p>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Notes"
+            rows={3}
+            className="input-surface resize-none"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={!flowIntensity || isSubmitting}
+          className="btn-primary w-full disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-2xl font-bold text-white">Log Entry</h2>
-              <p className="text-charcoal-400">
-                {format(date, 'EEEE, MMMM do, yyyy')}
-              </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 text-charcoal-400 hover:text-white transition-colors"
-            >
-              <X className="w-6 h-6" />
-            </button>
-          </div>
-
-          <div className="space-y-6">
-            {/* Flow Intensity */}
-            <div>
-              <div className="flex items-center space-x-2 mb-3">
-                <Droplets className="w-5 h-5 text-softPink-400" />
-                <label className="text-white font-medium">Flow Intensity</label>
-              </div>
-              <div className="flex space-x-4">
-                {[
-                  { value: 'light', label: 'Light', color: 'bg-softPink-300', description: 'Light spotting' },
-                  { value: 'medium', label: 'Medium', color: 'bg-softPink-500', description: 'Normal flow' },
-                  { value: 'heavy', label: 'Heavy', color: 'bg-crimson-500', description: 'Heavy flow' }
-                ].map((option) => (
-                  <motion.button
-                    key={option.value}
-                    onClick={() => setFlowIntensity(option.value as any)}
-                    className={`
-                      flex-1 p-4 rounded-xl border-2 transition-all text-center
-                      ${flowIntensity === option.value
-                        ? 'border-crimson-500 bg-crimson-500/10'
-                        : 'border-charcoal-600 bg-charcoal-700 hover:border-charcoal-500'
-                      }
-                    `}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <div className={`w-4 h-4 rounded-full ${option.color} mx-auto mb-2`} />
-                    <div className="text-white font-medium mb-1">{option.label}</div>
-                    <div className="text-xs text-charcoal-400">{option.description}</div>
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-
-            {/* Mood */}
-            <div>
-              <div className="flex items-center space-x-2 mb-3">
-                <Heart className="w-5 h-5 text-crimson-400" />
-                <label className="text-white font-medium">Mood</label>
-              </div>
-              <div className="grid grid-cols-4 gap-2">
-                {moodOptions.map((option) => (
-                  <motion.button
-                    key={option.id}
-                    onClick={() => setMood(option.id)}
-                    className={`
-                      p-3 rounded-lg text-center transition-all
-                      ${mood === option.id
-                        ? 'bg-crimson-500/20 text-crimson-400 border border-crimson-500/30'
-                        : 'bg-charcoal-700 text-charcoal-300 hover:bg-charcoal-600 hover:text-white'
-                      }
-                    `}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <div className="text-2xl mb-1">{option.emoji}</div>
-                    <div className="text-xs">{option.label}</div>
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-
-            {/* Symptoms */}
-            <div>
-              <div className="flex items-center space-x-2 mb-3">
-                <Activity className="w-5 h-5 text-blue-400" />
-                <label className="text-white font-medium">Symptoms</label>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {symptomOptions.map((symptom) => (
-                  <motion.button
-                    key={symptom}
-                    onClick={() => handleSymptomToggle(symptom)}
-                    className={`
-                      p-2 rounded-lg text-sm transition-all
-                      ${symptoms.includes(symptom)
-                        ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                        : 'bg-charcoal-700 text-charcoal-300 hover:bg-charcoal-600 hover:text-white'
-                      }
-                    `}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    {symptom}
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-
-            {/* Self-Care Activities */}
-            <div>
-              <div className="flex items-center space-x-2 mb-3">
-                <Heart className="w-5 h-5 text-green-400" />
-                <label className="text-white font-medium">Self-Care Activities</label>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {selfCareOptions.map((activity) => (
-                  <motion.button
-                    key={activity}
-                    onClick={() => handleSelfCareToggle(activity)}
-                    className={`
-                      p-2 rounded-lg text-sm transition-all
-                      ${selfCare.includes(activity)
-                        ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                        : 'bg-charcoal-700 text-charcoal-300 hover:bg-charcoal-600 hover:text-white'
-                      }
-                    `}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    {activity}
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-
-            {/* Notes */}
-            <div>
-              <div className="flex items-center space-x-2 mb-3">
-                <StickyNote className="w-5 h-5 text-yellow-400" />
-                <label className="text-white font-medium">Notes (Optional)</label>
-              </div>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="How are you feeling? Any additional notes about your day..."
-                className="w-full p-3 bg-charcoal-700 border border-charcoal-600 rounded-lg text-white placeholder-charcoal-400 focus:outline-none focus:border-crimson-500 transition-colors resize-none"
-                rows={4}
-              />
-            </div>
-
-            {/* Submit Button */}
-            <motion.button
-              onClick={handleSubmit}
-              disabled={!flowIntensity || isSubmitting}
-              className={`
-                w-full py-4 px-6 rounded-xl font-medium transition-all flex items-center justify-center space-x-2
-                ${flowIntensity && !isSubmitting
-                  ? 'btn-primary'
-                  : 'bg-charcoal-700 text-charcoal-500 cursor-not-allowed'
-                }
-              `}
-              whileHover={flowIntensity && !isSubmitting ? { scale: 1.02 } : {}}
-              whileTap={flowIntensity && !isSubmitting ? { scale: 0.98 } : {}}
-            >
-              <Save className="w-5 h-5" />
-              <span>{isSubmitting ? 'Saving...' : 'Save Log Entry'}</span>
-            </motion.button>
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+          <Save className="w-4 h-4" strokeWidth={1.5} />
+          <span>{isSubmitting ? 'Saving...' : 'Save log entry'}</span>
+        </button>
+      </div>
+    </div>
   )
 }

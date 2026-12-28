@@ -1,318 +1,325 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowLeft, BookOpen, Play, FileText, Award, Search, Filter } from 'lucide-react'
-import Link from 'next/link'
+import {
+  Activity,
+  Award,
+  BookOpen,
+  Clock,
+  Droplets,
+  FileText,
+  Leaf,
+  Moon,
+  Play,
+  Search,
+  Shield,
+  X,
+} from 'lucide-react'
+import AppShell from '@/components/AppShell'
+
+const categories = [
+  { id: 'all', label: 'All' },
+  { id: 'hygiene', label: 'Hygiene' },
+  { id: 'products', label: 'Products' },
+  { id: 'nutrition', label: 'Nutrition' },
+  { id: 'stigma', label: 'Awareness' },
+  { id: 'health', label: 'Health' },
+]
+
+const educationModules = [
+  {
+    id: 1,
+    title: 'Menstrual hygiene fundamentals',
+    description:
+      'Daily practices for safe product changing intervals, washing habits, and preventing discomfort.',
+    category: 'hygiene',
+    difficulty: 'Beginner',
+    estimatedTime: 5,
+    type: 'article',
+    takeaways: [
+      'Replace pads or empty cups cleanly every 4–8 hours depending on flow',
+      'Wash gently with plain water and breathable cotton undergarments',
+      'Wash hands with soap before and after every change',
+    ],
+  },
+  {
+    id: 2,
+    title: 'Sustainable period products',
+    description:
+      'Practical comparison of reusable cloth pads, silicone menstrual cups, and period underwear.',
+    category: 'products',
+    difficulty: 'Beginner',
+    estimatedTime: 8,
+    type: 'interactive',
+    takeaways: [
+      'Medical-grade silicone cups can last years when sanitized between cycles',
+      'Reusable pads work cleanly for light-to-medium flow when rinsed promptly',
+    ],
+  },
+  {
+    id: 3,
+    title: 'Cycle-aware nutrition',
+    description:
+      'Iron-rich foods, hydration, and light meals that support energy through menstrual and luteal phases.',
+    category: 'nutrition',
+    difficulty: 'Intermediate',
+    estimatedTime: 10,
+    type: 'article',
+    takeaways: [
+      'Pair plant iron sources like spinach or lentils with vitamin C for absorption',
+      'Warm herbal teas and magnesium-rich foods can soften mild cramps',
+    ],
+  },
+  {
+    id: 4,
+    title: 'Challenging menstrual stigma',
+    description:
+      'Fact-based communication strategies for schools, families, and open peer conversations.',
+    category: 'stigma',
+    difficulty: 'Beginner',
+    estimatedTime: 6,
+    type: 'video',
+    takeaways: [
+      'Use direct anatomical language to normalize everyday care needs',
+      'Keep emergency supplies visible and accessible in shared spaces',
+    ],
+  },
+  {
+    id: 5,
+    title: 'Reading cycle length changes',
+    description:
+      'How to interpret cycle variation, ovulatory signals, and when to consult a healthcare clinician.',
+    category: 'health',
+    difficulty: 'Intermediate',
+    estimatedTime: 12,
+    type: 'interactive',
+    takeaways: [
+      'Healthy adult cycles commonly span 21 to 35 days with natural variance',
+      'Consult a clinician if heavy bleeding persists or cycles stop suddenly',
+    ],
+  },
+  {
+    id: 6,
+    title: 'Managing premenstrual symptoms',
+    description:
+      'Structured sleep, gentle movement, and warm compresses for soothing late-luteal discomfort.',
+    category: 'health',
+    difficulty: 'Beginner',
+    estimatedTime: 7,
+    type: 'article',
+    takeaways: [
+      'Consistent sleep timing helps regulate premenstrual fatigue',
+      'Log symptoms across two cycles to spot repeatable patterns early',
+    ],
+  },
+]
 
 export default function EducationPage() {
   const [activeCategory, setActiveCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [openModuleId, setOpenModuleId] = useState<number | null>(null)
 
-  const categories = [
-    { id: 'all', label: 'All', icon: '📚' },
-    { id: 'hygiene', label: 'Hygiene', icon: '🧼' },
-    { id: 'products', label: 'Products', icon: '🩸' },
-    { id: 'nutrition', label: 'Nutrition', icon: '🥗' },
-    { id: 'stigma', label: 'Breaking Stigma', icon: '💪' },
-    { id: 'health', label: 'Health', icon: '🏥' }
-  ]
-
-  const educationModules = [
-    {
-      id: 1,
-      title: 'Menstrual Hygiene Basics',
-      description: 'Learn the fundamentals of menstrual hygiene and best practices for your health and comfort.',
-      category: 'hygiene',
-      difficulty: 'beginner',
-      estimatedTime: 5,
-      isInteractive: true,
-      image: '🧼',
-      progress: 0,
-      type: 'article'
-    },
-    {
-      id: 2,
-      title: 'Sustainable Period Products',
-      description: 'Explore eco-friendly alternatives to traditional menstrual products and their benefits.',
-      category: 'products',
-      difficulty: 'beginner',
-      estimatedTime: 8,
-      isInteractive: true,
-      image: '🌱',
-      progress: 0,
-      type: 'interactive'
-    },
-    {
-      id: 3,
-      title: 'Nutrition During Your Cycle',
-      description: 'Discover how nutrition affects your menstrual cycle and what foods can help with symptoms.',
-      category: 'nutrition',
-      difficulty: 'intermediate',
-      estimatedTime: 10,
-      isInteractive: false,
-      image: '🥗',
-      progress: 0,
-      type: 'article'
-    },
-    {
-      id: 4,
-      title: 'Breaking the Stigma',
-      description: 'Understanding and challenging menstrual stigma in society and how to advocate for change.',
-      category: 'stigma',
-      difficulty: 'beginner',
-      estimatedTime: 6,
-      isInteractive: true,
-      image: '💪',
-      progress: 0,
-      type: 'video'
-    },
-    {
-      id: 5,
-      title: 'Cycle Tracking & Health',
-      description: 'Learn how tracking your cycle can provide insights into your overall health and wellbeing.',
-      category: 'health',
-      difficulty: 'intermediate',
-      estimatedTime: 12,
-      isInteractive: true,
-      image: '📊',
-      progress: 0,
-      type: 'interactive'
-    },
-    {
-      id: 6,
-      title: 'Managing PMS Symptoms',
-      description: 'Natural and effective ways to manage premenstrual syndrome symptoms.',
-      category: 'health',
-      difficulty: 'beginner',
-      estimatedTime: 7,
-      isInteractive: false,
-      image: '🌸',
-      progress: 0,
-      type: 'article'
-    }
-  ]
-
-  const filteredModules = educationModules.filter(module => {
-    const matchesCategory = activeCategory === 'all' || module.category === activeCategory
-    const matchesSearch = module.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         module.description.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredModules = educationModules.filter((mod) => {
+    const matchesCategory = activeCategory === 'all' || mod.category === activeCategory
+    const q = searchQuery.toLowerCase()
+    const matchesSearch =
+      !q || mod.title.toLowerCase().includes(q) || mod.description.toLowerCase().includes(q)
     return matchesCategory && matchesSearch
   })
 
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty) {
-      case 'beginner': return 'text-green-400 bg-green-400/20'
-      case 'intermediate': return 'text-yellow-400 bg-yellow-400/20'
-      case 'advanced': return 'text-red-400 bg-red-400/20'
-      default: return 'text-charcoal-400 bg-charcoal-400/20'
-    }
-  }
+  const openModule = educationModules.find((m) => m.id === openModuleId)
 
   const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'video': return <Play className="w-4 h-4" />
-      case 'interactive': return <Award className="w-4 h-4" />
-      default: return <FileText className="w-4 h-4" />
-    }
+    if (type === 'video') return <Play className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+    if (type === 'interactive')
+      return <Award className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
+    return <FileText className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-charcoal-900 via-charcoal-800 to-crimson-900">
-      {/* Header */}
-      <div className="p-6 pb-4">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/dashboard" className="flex items-center space-x-2 text-charcoal-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-6 h-6" />
-            <span>Back</span>
-          </Link>
-          
-          <div className="flex items-center space-x-2">
-            <BookOpen className="w-6 h-6 text-crimson-500" />
-            <h1 className="text-2xl font-bold text-white">Education Hub</h1>
+    <AppShell
+      title="Education hub"
+      subtitle="Clear menstrual health guides, hygiene essentials, and practical takeaways"
+    >
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search
+              className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2"
+              strokeWidth={1.5}
+            />
+            <input
+              type="text"
+              placeholder="Search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="input-surface pl-10"
+            />
           </div>
-          
-          <div className="w-20"></div>
-        </div>
 
-        {/* Search Bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="relative mb-6"
-        >
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-charcoal-400" />
-          <input
-            type="text"
-            placeholder="Search articles and modules..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-charcoal-800 border border-charcoal-700 rounded-xl text-white placeholder-charcoal-400 focus:outline-none focus:border-crimson-500 transition-colors"
-          />
-        </motion.div>
-
-        {/* Category Filter */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="flex space-x-2 overflow-x-auto pb-2 mb-6"
-        >
-          {categories.map((category) => (
-            <button
-              key={category.id}
-              onClick={() => setActiveCategory(category.id)}
-              className={`
-                flex items-center space-x-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all
-                ${activeCategory === category.id
-                  ? 'bg-crimson-600 text-white'
-                  : 'bg-charcoal-700 text-charcoal-300 hover:bg-charcoal-600 hover:text-white'
-                }
-              `}
-            >
-              <span>{category.icon}</span>
-              <span className="font-medium">{category.label}</span>
-            </button>
-          ))}
-        </motion.div>
-      </div>
-
-      {/* Content */}
-      <div className="px-6 space-y-6 pb-20">
-        {/* Featured Module */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="card-dark p-6 bg-gradient-to-r from-crimson-600/20 to-softPink-600/20 border border-crimson-500/30"
-        >
-          <div className="flex items-start space-x-4">
-            <div className="text-4xl">🌟</div>
-            <div className="flex-1">
-              <h2 className="text-xl font-bold text-white mb-2">Featured: Menstrual Health 101</h2>
-              <p className="text-charcoal-300 mb-4">
-                A comprehensive guide to understanding your menstrual cycle, from basics to advanced health insights.
-              </p>
-              <div className="flex items-center space-x-4 text-sm text-charcoal-400 mb-4">
-                <span>⏱️ 15 min read</span>
-                <span>📊 Beginner</span>
-                <span>🎯 Interactive</span>
-              </div>
-              <button className="btn-primary">
-                Start Learning
+          <div className="flex items-center gap-1 overflow-x-auto bg-[var(--bg-card)] border border-[color:var(--hairline)] p-1 rounded-lg">
+            {categories.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                onClick={() => setActiveCategory(category.id)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
+                  activeCategory === category.id
+                    ? 'bg-[var(--bg-raised)] text-[var(--ink-primary)] border border-[color:var(--hairline-strong)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] border border-transparent'
+                }`}
+              >
+                {category.label}
               </button>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Education Modules */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-white">All Modules</h3>
-          {filteredModules.map((module, index) => (
-            <motion.div
-              key={module.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className="card-dark p-4 hover:scale-[1.02] transition-transform cursor-pointer"
-            >
-              <div className="flex items-start space-x-4">
-                <div className="text-3xl">{module.image}</div>
-                <div className="flex-1">
-                  <div className="flex items-start justify-between mb-2">
-                    <h4 className="text-lg font-semibold text-white">{module.title}</h4>
-                    <div className="flex items-center space-x-2">
-                      {getTypeIcon(module.type)}
-                      {module.isInteractive && (
-                        <div className="w-2 h-2 bg-green-400 rounded-full" />
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-charcoal-300 text-sm mb-3">{module.description}</p>
-                  
-                  <div className="flex items-center space-x-4 text-xs text-charcoal-400 mb-3">
-                    <span>⏱️ {module.estimatedTime} min</span>
-                    <span className={`px-2 py-1 rounded-full ${getDifficultyColor(module.difficulty)}`}>
-                      {module.difficulty}
-                    </span>
-                    <span className="capitalize">{module.type}</span>
-                  </div>
-
-                  {module.progress > 0 && (
-                    <div className="mb-3">
-                      <div className="flex items-center justify-between text-xs text-charcoal-400 mb-1">
-                        <span>Progress</span>
-                        <span>{module.progress}%</span>
-                      </div>
-                      <div className="w-full bg-charcoal-700 rounded-full h-2">
-                        <div 
-                          className="bg-gradient-to-r from-crimson-500 to-softPink-500 h-2 rounded-full transition-all duration-500"
-                          style={{ width: `${module.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between">
-                    <button className="text-crimson-400 hover:text-crimson-300 font-medium text-sm">
-                      {module.progress > 0 ? 'Continue' : 'Start'}
-                    </button>
-                    <div className="flex items-center space-x-2 text-charcoal-400">
-                      <span>📖</span>
-                      <span>💬</span>
-                      <span>❤️</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Quick Tips */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="card-dark"
-        >
-          <h3 className="text-lg font-semibold text-white mb-4">Quick Health Tips</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              {
-                tip: 'Stay Hydrated',
-                description: 'Drink plenty of water to reduce bloating and maintain energy levels.',
-                icon: '💧'
-              },
-              {
-                tip: 'Gentle Exercise',
-                description: 'Light yoga or walking can help alleviate cramps and improve mood.',
-                icon: '🧘‍♀️'
-              },
-              {
-                tip: 'Balanced Nutrition',
-                description: 'Include iron-rich foods and avoid excessive caffeine during your period.',
-                icon: '🥗'
-              },
-              {
-                tip: 'Rest & Recovery',
-                description: 'Listen to your body and get adequate sleep during your cycle.',
-                icon: '😴'
-              }
-            ].map((tip, index) => (
-              <div key={index} className="p-4 bg-charcoal-700 rounded-lg">
-                <div className="flex items-start space-x-3">
-                  <div className="text-2xl">{tip.icon}</div>
-                  <div>
-                    <h4 className="text-white font-medium mb-1">{tip.tip}</h4>
-                    <p className="text-charcoal-300 text-sm">{tip.description}</p>
-                  </div>
-                </div>
-              </div>
             ))}
           </div>
-        </motion.div>
+        </div>
+
+        {/* Featured Guide */}
+        <div className="card-dark flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[color:var(--hairline-strong)]">
+          <div className="space-y-1.5 max-w-2xl">
+            <span className="text-xs font-mono text-[var(--accent)]">Featured guide</span>
+            <h2 className="text-lg font-medium text-[var(--ink-primary)]">
+              Menstrual health 101
+            </h2>
+            <p className="text-sm text-[var(--ink-secondary)]">
+              A structured walkthrough covering cycle phases, healthy flow expectations, and everyday care basics.
+            </p>
+            <div className="flex items-center gap-4 text-xs font-mono text-[var(--ink-muted)] pt-1">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+                15 min
+              </span>
+              <span>Beginner</span>
+              <span>Interactive</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOpenModuleId(1)}
+            className="btn-primary shrink-0"
+          >
+            <BookOpen className="w-4 h-4" strokeWidth={1.5} />
+            <span>Open guide</span>
+          </button>
+        </div>
+
+        {/* Modules Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredModules.map((mod) => (
+            <div
+              key={mod.id}
+              onClick={() => setOpenModuleId(mod.id)}
+              className="card-dark p-5 flex flex-col justify-between gap-4 cursor-pointer hover:border-[color:var(--hairline-strong)] transition-colors duration-150"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono text-[var(--ink-muted)] capitalize">
+                    {mod.category}
+                  </span>
+                  {getTypeIcon(mod.type)}
+                </div>
+                <h3 className="text-base font-medium text-[var(--ink-primary)]">{mod.title}</h3>
+                <p className="text-xs leading-5 text-[var(--ink-secondary)]">{mod.description}</p>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-[color:var(--hairline)] text-xs font-mono text-[var(--ink-muted)]">
+                <span>
+                  {mod.estimatedTime} min · {mod.difficulty}
+                </span>
+                <span className="text-[var(--ink-primary)] font-sans font-medium">Read</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Quick Reference Row */}
+        <div className="card-dark space-y-4">
+          <h3 className="text-base font-medium text-[var(--ink-primary)]">Daily care basics</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { icon: Droplets, tip: 'Hydration', text: 'Keep fluids steady to ease bloating' },
+              { icon: Activity, tip: 'Light movement', text: 'Walking or stretches relax tension' },
+              { icon: Leaf, tip: 'Iron & nutrition', text: 'Include iron-rich meals during flow' },
+              { icon: Moon, tip: 'Consistent rest', text: 'Aim for steady sleep before flow starts' },
+            ].map((item) => {
+              const Icon = item.icon
+              return (
+                <div
+                  key={item.tip}
+                  className="p-3.5 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)] flex items-start gap-2.5"
+                >
+                  <Icon className="w-4 h-4 text-[var(--ink-muted)] mt-0.5 shrink-0" strokeWidth={1.5} />
+                  <div>
+                    <p className="text-xs font-medium text-[var(--ink-primary)]">{item.tip}</p>
+                    <p className="text-xs text-[var(--ink-muted)] mt-0.5">{item.text}</p>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
-    </div>
+
+      {openModule && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => setOpenModuleId(null)}
+        >
+          <div
+            className="card-dark max-w-lg w-full p-6 space-y-4 border-[color:var(--hairline-strong)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-mono text-[var(--ink-muted)] capitalize">
+                  {openModule.category} · {openModule.estimatedTime} min read
+                </p>
+                <h2 className="text-lg font-medium text-[var(--ink-primary)] mt-1">
+                  {openModule.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenModuleId(null)}
+                className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            <p className="text-sm leading-6 text-[var(--ink-secondary)]">
+              {openModule.description}
+            </p>
+
+            <div className="space-y-2 pt-2 border-t border-[color:var(--hairline)]">
+              <p className="text-xs font-medium text-[var(--ink-primary)] inline-flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-[var(--ink-muted)]" strokeWidth={1.5} />
+                Key takeaways
+              </p>
+              <ul className="space-y-2">
+                {openModule.takeaways.map((point) => (
+                  <li
+                    key={point}
+                    className="text-xs leading-5 text-[var(--ink-secondary)] p-2.5 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)]"
+                  >
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setOpenModuleId(null)}
+              className="btn-secondary w-full"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </AppShell>
   )
 }
