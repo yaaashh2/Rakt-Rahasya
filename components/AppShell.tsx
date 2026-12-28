@@ -1,0 +1,232 @@
+'use client'
+
+import { ReactNode, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import {
+  Activity,
+  Bell,
+  BookOpen,
+  Calendar,
+  Compass,
+  HeartPulse,
+  Plus,
+  Settings,
+  TrendingUp,
+  User,
+  Users,
+  LogIn,
+} from 'lucide-react'
+import Logo from '@/components/Logo'
+import { hasAuthToken } from '@/lib/api'
+
+interface AppShellProps {
+  title: string
+  subtitle?: string
+  action?: ReactNode
+  children: ReactNode
+}
+
+const trackItems = [
+  { href: '/dashboard', label: 'Overview', icon: Activity },
+  { href: '/calendar', label: 'Calendar', icon: Calendar },
+  { href: '/log', label: 'Daily log', icon: Plus },
+  { href: '/insights', label: 'Insights', icon: TrendingUp },
+  { href: '/reminders', label: 'Reminders', icon: Bell },
+]
+
+const supportItems = [
+  { href: '/education', label: 'Education', icon: BookOpen },
+  { href: '/community', label: 'Truth Circle', icon: Users },
+  { href: '/resources', label: 'Resources', icon: Compass },
+]
+
+const accountItems = [
+  { href: '/profile', label: 'Profile', icon: User },
+  { href: '/settings', label: 'Settings', icon: Settings },
+]
+
+const mobileNavItems = [
+  { href: '/dashboard', label: 'Overview', icon: Activity },
+  { href: '/calendar', label: 'Calendar', icon: Calendar },
+  { href: '/log', label: 'Log', icon: Plus },
+  { href: '/insights', label: 'Insights', icon: TrendingUp },
+  { href: '/profile', label: 'Profile', icon: User },
+]
+
+export default function AppShell({ title, subtitle, action, children }: AppShellProps) {
+  const pathname = usePathname()
+  const [signedIn, setSignedIn] = useState(false)
+  const [userName, setUserName] = useState<string | null>(null)
+
+  useEffect(() => {
+    setSignedIn(hasAuthToken())
+    try {
+      const raw = localStorage.getItem('user')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed?.name) setUserName(parsed.name)
+      }
+    } catch {
+      // Ignore malformed localStorage state
+    }
+  }, [])
+
+  const renderGroup = (
+    heading: string,
+    items: Array<{ href: string; label: string; icon: typeof Activity }>
+  ) => (
+    <div>
+      <p className="px-3 mb-2 text-xs font-medium text-[var(--ink-muted)]">
+        {heading}
+      </p>
+      <div className="space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon
+          const active = pathname === item.href
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`h-9 px-3 rounded-lg flex items-center gap-2.5 text-sm transition-colors duration-150 ${
+                active
+                  ? 'bg-[var(--bg-raised)] text-[var(--ink-primary)] font-medium border border-[color:var(--hairline-strong)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-raised)]/50 border border-transparent'
+              }`}
+            >
+              <Icon
+                className="w-[18px] h-[18px] shrink-0"
+                strokeWidth={1.5}
+                style={{ color: active ? 'var(--accent)' : 'var(--ink-muted)' }}
+              />
+              <span>{item.label}</span>
+            </Link>
+          )
+        })}
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--ink-primary)] flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-[var(--bg-deep)] border-r border-[color:var(--hairline)] px-4 py-5 justify-between">
+        <div className="space-y-6">
+          <div className="px-2">
+            <Link href="/" className="inline-flex">
+              <Logo size="sm" />
+            </Link>
+          </div>
+
+          <nav className="space-y-6" aria-label="Primary navigation">
+            {renderGroup('Cycle', trackItems)}
+            {renderGroup('Care', supportItems)}
+            {renderGroup('Account', accountItems)}
+          </nav>
+        </div>
+
+        <div className="pt-4 border-t border-[color:var(--hairline)]">
+          {signedIn ? (
+            <Link
+              href="/profile"
+              className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[color:var(--hairline)] hover:border-[color:var(--hairline-strong)] transition-colors duration-150"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[var(--ink-primary)] truncate">
+                  {userName || 'Signed in'}
+                </p>
+                <p className="text-xs text-[var(--ink-muted)]">Synced account</p>
+              </div>
+              <HeartPulse
+                className="w-4 h-4 shrink-0"
+                strokeWidth={1.5}
+                style={{ color: 'var(--positive)' }}
+              />
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[color:var(--hairline)] hover:border-[color:var(--hairline-strong)] transition-colors duration-150"
+            >
+              <div>
+                <p className="text-sm font-medium text-[var(--ink-primary)]">Local session</p>
+                <p className="text-xs text-[var(--ink-muted)]">Sign in to sync data</p>
+              </div>
+              <LogIn
+                className="w-4 h-4 shrink-0"
+                strokeWidth={1.5}
+                style={{ color: 'var(--ink-muted)' }}
+              />
+            </Link>
+          )}
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 lg:pl-60 flex flex-col min-h-screen">
+        <header className="sticky top-0 z-20 h-16 bg-[var(--bg-page)]/90 backdrop-blur-sm border-b border-[color:var(--hairline)] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/" className="lg:hidden">
+              <Logo size="sm" showText={false} />
+            </Link>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-medium tracking-tight text-[var(--ink-primary)] truncate">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="text-xs text-[var(--ink-muted)] truncate hidden sm:block">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/resources"
+              className="hidden sm:inline-flex lg:hidden px-3 py-1.5 rounded-lg text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[color:var(--hairline)]"
+            >
+              Resources
+            </Link>
+            {action}
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10 max-w-[1280px] w-full mx-auto">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--bg-deep)] border-t border-[color:var(--hairline)] px-2 py-1.5"
+      >
+        <div className="flex items-center justify-around">
+          {mobileNavItems.map((item) => {
+            const Icon = item.icon
+            const active = pathname === item.href
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg transition-colors duration-150 ${
+                  active
+                    ? 'text-[var(--ink-primary)] bg-[var(--bg-raised)]'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Icon
+                  className="w-[18px] h-[18px]"
+                  strokeWidth={1.5}
+                  style={{ color: active ? 'var(--accent)' : 'currentColor' }}
+                />
+                <span className="text-[11px] font-medium">{item.label}</span>
+              </Link>
+            )
+          })}
+        </div>
+      </nav>
+    </div>
+  )
+}

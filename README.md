@@ -1,39 +1,38 @@
 # Rakt Rahasya
 
-**Track Your Cycle. Own Your Power.**
+**Private menstrual cycle tracking, insights, and health awareness.**
 
-A responsive dark-themed menstrual health tracking, insights, and awareness web application built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, and an **Express + MongoDB** REST API.
+A dark-first (with light theme support) menstrual cycle companion built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, and an **Express + MongoDB** REST API.
 
 ---
 
 ## Screenshots
 
-### Landing Page
+### Landing Page & Interactive Cycle Dial
 ![Rakt Rahasya Landing Page](docs/landing.png)
 
-### Cycle Dashboard
+### Cycle Overview Dashboard
 ![Rakt Rahasya Dashboard](docs/dashboard.png)
 
-### Cycle Insights & Analytics
+### Cycle Insights & Trends
 ![Rakt Rahasya Insights](docs/insights.png)
 
 ---
 
 ## Key Features
 
-- **Landing & Onboarding (`/`, `/onboarding`)**: Guided 4-step introduction leading straight into profile setup or the dashboard.
-- **Dashboard (`/dashboard`)**: Cycle phase and day counter, next-period countdown, daily quick metrics (flow, mood, symptoms), interactive mood selector (`MoodTracker`), calendar preview, and mobile-first bottom navigation.
-- **Cycle Calendar (`/calendar`)**: Interactive monthly calendar (`CycleCalendar`) with per-day modal logging (`DayLogModal`) and recent log history.
-- **Daily Log (`/log`)**: Detailed logging for flow intensity, moods, physical symptoms, self-care activities, and notes.
-- **Insights & Analytics (`/insights`)**: Cycle regularity highlights and multi-series trend visualization powered by `recharts`.
-- **Education Hub (`/education`)**: Searchable and category-filtered educational modules and health tips.
-- **Truth Circle Community (`/community`)**: Supportive discussion board with topic tabs, search, and anonymous posting toggle.
-- **Reminders (`/reminders`)**: Active period, ovulation, hydration, and self-care reminders with toggle/delete controls.
-- **Resources & Helplines (`/resources`)**: Emergency helpline numbers (`108`, `181`) alongside categorized clinics and educational guides.
-- **Profile & Settings (`/profile`, `/settings`)**: Avatar selection, notification and privacy toggles, theme switching (`ThemeProvider`), and data controls.
-- **Backend REST API (`server/index.js`)**: Express + Mongoose API with `bcryptjs` password hashing and JWT authentication (`/api/auth/register`, `/api/auth/login`, `/api/user/profile`, `/api/cycle-logs`, `/api/community/posts`, `/api/resources`, `/api/education/modules`, `/api/insights`, `/api/health`).
+- **Landing Hero & Cycle Dial (`/`, `/onboarding`)**: Asymmetric editorial landing page (`Instrument Serif` + `Instrument Sans` + `JetBrains Mono`) with a live interactive 28-day segmented cycle dial and a 4-step introduction flow.
+- **Authentication & Sync (`/login`, `/register`, `lib/api.ts`)**: Sign in or register against the Express backend (`POST /api/auth/login`, `POST /api/auth/register`) with JWT tokens and automatic browser-local fallback when running standalone without MongoDB.
+- **Cycle Dashboard (`/dashboard`)**: Compact `tabular-nums` KPI cards, 28-segment cycle sequence bar, upcoming cycle calendar strip, and live mood check-in synced via `/api/user/profile` and `/api/cycle-logs`.
+- **Cycle Calendar (`/calendar`)**: Interactive monthly grid (`CycleCalendar`) with modal logging (`DayLogModal`) and persisted recent log history.
+- **Daily Log (`/log`)**: Structured logging for flow intensity, mood, symptoms, self-care routines, and notes (`POST /api/cycle-logs` when signed in, `localStorage` fallback locally).
+- **Insights & Predictions (`/insights`)**: Multi-series smooth Recharts visualization paired with cycle observations, symptom breakdown, and phase predictions.
+- **Education Hub (`/education`)**: Searchable, category-filtered menstrual hygiene and health modules with interactive reader drawers.
+- **Truth Circle Community (`/community`)**: Moderated discussion feed with category filters, search, like toggles, and anonymous post composer.
+- **Reminders (`/reminders`) & Support Resources (`/resources`)**: Notification schedules, emergency helpline quick dial (`108`, `181`), and verified Indian clinics and guides.
+- **Profile & Settings (`/profile`, `/settings`)**: Initials badge picker, editable cycle baseline (`PUT /api/user/profile`), CSV/JSON export, dark/light theme toggle (`ThemeProvider`), and notification/privacy controls.
 
-> **Note:** The frontend pages render interactively out of the box with built-in client state and sample cycle data; connect a MongoDB instance via `MONGODB_URI` when running the Express backend (`npm run server` / `npm run dev:full`) for persistent API storage.
+> **Backend & Database Note:** All frontend routes work immediately with local browser persistence. To persist data across sessions via `server/index.js`, start MongoDB and configure `MONGODB_URI` plus `NEXT_PUBLIC_API_URL` (and `FRONTEND_URL` on the API server if hosted on a separate domain).
 
 ---
 
@@ -41,9 +40,9 @@ A responsive dark-themed menstrual health tracking, insights, and awareness web 
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS |
-| **UI & Charts** | Framer Motion, Lucide React, Recharts, React Hook Form, React Hot Toast |
-| **Backend** | Node.js, Express.js, Mongoose, MongoDB, JWT (`jsonwebtoken`), `bcryptjs`, `node-cron` |
+| **Frontend** | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Instrument Sans / Instrument Serif / JetBrains Mono |
+| **UI & Charts** | Lucide React, Recharts, Framer Motion, date-fns, React Hot Toast |
+| **Backend** | Node.js, Express.js, Mongoose, MongoDB, JWT (`jsonwebtoken`), `bcryptjs`, `cors`, `node-cron` |
 
 ---
 
@@ -52,7 +51,7 @@ A responsive dark-themed menstrual health tracking, insights, and awareness web 
 ### Prerequisites
 - **Node.js** 18+
 - **npm**
-- **MongoDB** (optional, required only for `server/index.js` API persistence)
+- **MongoDB** (optional, required only for `server/index.js` database persistence)
 
 ### Installation
 
@@ -67,7 +66,7 @@ A responsive dark-themed menstrual health tracking, insights, and awareness web 
    npm install
    ```
 
-3. **Configure environment variables (optional for standalone UI)**
+3. **Configure environment variables (optional for standalone frontend)**
    ```bash
    cp env.example .env.local
    ```
@@ -76,6 +75,7 @@ A responsive dark-themed menstrual health tracking, insights, and awareness web 
    MONGODB_URI=mongodb://localhost:27017/rakt-rahasya
    JWT_SECRET=your-super-secret-jwt-key-here
    NEXT_PUBLIC_API_URL=http://localhost:5000
+   NEXT_PUBLIC_API_BASE_URL=http://localhost:5000
    ```
 
 4. **Run locally**
@@ -93,6 +93,7 @@ A responsive dark-themed menstrual health tracking, insights, and awareness web 
 ### Verification & Production Build
 
 ```bash
+node --check server/index.js
 npx tsc --noEmit
 npm run lint
 npm run build
@@ -112,16 +113,20 @@ Rakt-Rahasya/
 │   ├── education/         # Educational modules and tips
 │   ├── insights/          # Recharts cycle analytics
 │   ├── log/               # Daily symptom & flow logging
+│   ├── login/             # Sign in page (Express JWT auth)
 │   ├── onboarding/        # 4-step welcome flow
-│   ├── profile/           # User profile and avatar selector
+│   ├── profile/           # Profile badge & cycle baseline editor
+│   ├── register/          # Account registration page
 │   ├── reminders/         # Cycle & wellness reminders
 │   ├── resources/         # Helplines and clinic resources
 │   ├── settings/          # Theme, notifications, and privacy settings
-│   ├── globals.css        # Global Tailwind styles
-│   ├── layout.tsx         # Root layout with ThemeProvider & Toaster
-│   └── page.tsx           # Landing page
-├── components/            # Shared UI components (CycleCalendar, DayLogModal, Logo, MoodTracker, QuickLog, ThemeProvider)
-├── docs/                  # Verified application screenshots
+│   ├── globals.css        # Design tokens and Tailwind component styles
+│   ├── layout.tsx         # Root layout with ThemeProvider, fonts & Toaster
+│   └── page.tsx           # Landing hero with interactive 28-day cycle dial
+├── components/            # Shared UI components (AppShell, CycleCalendar, DayLogModal, Logo, MoodTracker, QuickLog, ThemeProvider)
+├── docs/                  # Verified localhost application screenshots
+├── lib/
+│   └── api.ts             # Express API client + local browser fallback helpers
 ├── server/
 │   └── index.js           # Express + Mongoose REST API
 ├── types/                 # TypeScript type definitions
@@ -133,4 +138,5 @@ Rakt-Rahasya/
 
 ---
 
-Built by [Yash Chauhan](https://github.com/yaaashh2).
+Built by [Yash Chauhan](https://github.com/yaaashh2).  
+UI redesign guided by **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), licensed under CC BY 4.0.

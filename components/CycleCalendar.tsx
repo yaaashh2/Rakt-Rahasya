@@ -1,9 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths } from 'date-fns'
+import {
+  addMonths,
+  eachDayOfInterval,
+  endOfMonth,
+  format,
+  isSameDay,
+  isSameMonth,
+  startOfMonth,
+  subMonths,
+} from 'date-fns'
 
 interface CycleCalendarProps {
   currentDate: Date
@@ -13,16 +21,17 @@ interface CycleCalendarProps {
     periodLength: number
     nextPeriod: number
     phase: 'menstrual' | 'follicular' | 'ovulation' | 'luteal'
+    lastPeriodDate?: string
   }
   compact?: boolean
   onDateSelect?: (date: Date) => void
 }
 
-export default function CycleCalendar({ 
-  currentDate, 
-  cycleData, 
-  compact = false, 
-  onDateSelect 
+export default function CycleCalendar({
+  currentDate,
+  cycleData,
+  compact = false,
+  onDateSelect,
 }: CycleCalendarProps) {
   const [selectedDate, setSelectedDate] = useState(currentDate)
   const [currentMonth, setCurrentMonth] = useState(currentDate)
@@ -31,23 +40,21 @@ export default function CycleCalendar({
   const monthEnd = endOfMonth(currentMonth)
   const monthDays = eachDayOfInterval({ start: monthStart, end: monthEnd })
 
-  // Calculate cycle days for the month
+  const anchorDate = cycleData.lastPeriodDate ? new Date(cycleData.lastPeriodDate) : new Date('2024-01-01')
+
   const getCycleDay = (date: Date) => {
-    // This is a simplified calculation - in a real app, you'd use actual cycle data
-    const daysSinceLastPeriod = Math.floor((date.getTime() - new Date('2024-01-01').getTime()) / (1000 * 60 * 60 * 24)) % cycleData.cycleLength
-    return daysSinceLastPeriod + 1
+    const raw = Math.floor((date.getTime() - anchorDate.getTime()) / (1000 * 60 * 60 * 24))
+    const mod = ((raw % cycleData.cycleLength) + cycleData.cycleLength) % cycleData.cycleLength
+    return mod + 1
   }
 
   const getDayType = (date: Date) => {
     const cycleDay = getCycleDay(date)
-    
-    if (cycleDay <= cycleData.periodLength) {
-      return 'period'
-    } else if (cycleDay === Math.floor(cycleData.cycleLength / 2)) {
-      return 'ovulation'
-    } else if (cycleDay > Math.floor(cycleData.cycleLength / 2) - 3 && cycleDay < Math.floor(cycleData.cycleLength / 2) + 3) {
-      return 'fertile'
-    }
+    const ovDay = Math.floor(cycleData.cycleLength / 2)
+
+    if (cycleDay <= cycleData.periodLength) return 'period'
+    if (cycleDay === ovDay) return 'ovulation'
+    if (cycleDay > ovDay - 3 && cycleDay < ovDay + 3) return 'fertile'
     return 'normal'
   }
 
@@ -57,43 +64,37 @@ export default function CycleCalendar({
   }
 
   const navigateMonth = (direction: 'prev' | 'next') => {
-    setCurrentMonth(prev => direction === 'prev' ? subMonths(prev, 1) : addMonths(prev, 1))
+    setCurrentMonth((prev) => (direction === 'prev' ? subMonths(prev, 1) : addMonths(prev, 1)))
   }
 
   if (compact) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <div className="grid grid-cols-7 gap-1 text-center">
           {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
-            <div key={index} className="text-xs text-charcoal-400 font-medium py-1">
+            <div key={index} className="text-[11px] font-mono text-[var(--ink-muted)] py-1">
               {day}
             </div>
           ))}
         </div>
-        
+
         <div className="grid grid-cols-7 gap-1">
-          {monthDays.slice(0, 14).map((date, index) => {
+          {monthDays.slice(0, 14).map((date) => {
             const dayType = getDayType(date)
             const isSelected = isSameDay(date, selectedDate)
-            const isToday = isSameDay(date, new Date())
-            
+            const isToday = isSameDay(date, currentDate)
+
             return (
-              <motion.button
-                key={index}
+              <button
+                key={date.toISOString()}
+                type="button"
                 onClick={() => handleDateClick(date)}
-                className={`
-                  cycle-day text-xs
-                  ${dayType === 'period' ? 'period' : ''}
-                  ${dayType === 'ovulation' ? 'ovulation' : ''}
-                  ${dayType === 'fertile' ? 'fertile' : ''}
-                  ${isSelected ? 'active' : ''}
-                  ${isToday ? 'ring-2 ring-crimson-500' : ''}
-                `}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
+                className={`cycle-day mx-auto ${dayType !== 'normal' ? dayType : ''} ${
+                  isSelected ? 'active' : ''
+                } ${isToday && !isSelected ? 'ring-1 ring-[color:var(--hairline-strong)]' : ''}`}
               >
                 {format(date, 'd')}
-              </motion.button>
+              </button>
             )
           })}
         </div>
@@ -103,83 +104,77 @@ export default function CycleCalendar({
 
   return (
     <div className="space-y-4">
-      {/* Month Navigation */}
       <div className="flex items-center justify-between">
         <button
+          type="button"
           onClick={() => navigateMonth('prev')}
-          className="p-2 text-charcoal-400 hover:text-white transition-colors"
+          aria-label="Previous month"
+          className="p-2 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-raised)] transition-colors duration-150"
         >
-          <ChevronLeft className="w-5 h-5" />
+          <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
         </button>
-        
-        <h3 className="text-lg font-semibold text-white">
+
+        <h3 className="text-base font-medium text-[var(--ink-primary)]">
           {format(currentMonth, 'MMMM yyyy')}
         </h3>
-        
+
         <button
+          type="button"
           onClick={() => navigateMonth('next')}
-          className="p-2 text-charcoal-400 hover:text-white transition-colors"
+          aria-label="Next month"
+          className="p-2 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-raised)] transition-colors duration-150"
         >
-          <ChevronRight className="w-5 h-5" />
+          <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
         </button>
       </div>
 
-      {/* Calendar Grid */}
       <div className="space-y-2">
-        {/* Day Headers */}
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, index) => (
-            <div key={index} className="text-sm text-charcoal-400 font-medium py-2">
+        <div className="grid grid-cols-7 gap-1.5 text-center">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+            <div key={day} className="text-xs font-mono text-[var(--ink-muted)] py-1.5">
               {day}
             </div>
           ))}
         </div>
-        
-        {/* Calendar Days */}
-        <div className="grid grid-cols-7 gap-1">
-          {monthDays.map((date, index) => {
+
+        <div className="grid grid-cols-7 gap-1.5">
+          {monthDays.map((date) => {
             const dayType = getDayType(date)
             const isSelected = isSameDay(date, selectedDate)
-            const isToday = isSameDay(date, new Date())
+            const isToday = isSameDay(date, currentDate)
             const isCurrentMonth = isSameMonth(date, currentMonth)
-            
+
             return (
-              <motion.button
-                key={index}
+              <button
+                key={date.toISOString()}
+                type="button"
                 onClick={() => handleDateClick(date)}
                 disabled={!isCurrentMonth}
-                className={`
-                  cycle-day
-                  ${dayType === 'period' ? 'period' : ''}
-                  ${dayType === 'ovulation' ? 'ovulation' : ''}
-                  ${dayType === 'fertile' ? 'fertile' : ''}
-                  ${isSelected ? 'active' : ''}
-                  ${isToday ? 'ring-2 ring-crimson-500' : ''}
-                  ${!isCurrentMonth ? 'opacity-30' : ''}
-                `}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+                className={`cycle-day mx-auto ${dayType !== 'normal' ? dayType : ''} ${
+                  isSelected ? 'active' : ''
+                } ${isToday && !isSelected ? 'ring-1 ring-[color:var(--hairline-strong)]' : ''} ${
+                  !isCurrentMonth ? 'opacity-30' : ''
+                }`}
               >
                 {format(date, 'd')}
-              </motion.button>
+              </button>
             )
           })}
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center justify-center space-x-6 text-xs">
-        <div className="flex items-center space-x-2">
-          <div className="w-3 h-3 bg-softPink-500 rounded-full"></div>
-          <span className="text-charcoal-400">Period</span>
+      <div className="flex flex-wrap items-center justify-center gap-5 pt-2 border-t border-[color:var(--hairline)] text-xs text-[var(--ink-secondary)]">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
+          <span>Period</span>
         </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-          <span className="text-charcoal-400">Ovulation</span>
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#d99b43]" />
+          <span>Ovulation</span>
         </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-          <span className="text-charcoal-400">Fertile</span>
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'var(--positive)' }} />
+          <span>Fertile window</span>
         </div>
       </div>
     </div>

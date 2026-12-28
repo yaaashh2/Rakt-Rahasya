@@ -1,32 +1,40 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Poppins } from 'next/font/google'
+import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { Toaster } from 'react-hot-toast'
 
-const inter = Inter({ 
+const instrumentSans = Instrument_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  weight: ['400', '500', '600'],
+  variable: '--font-sans',
 })
 
-const poppins = Poppins({ 
+const instrumentSerif = Instrument_Serif({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-poppins',
+  weight: '400',
+  variable: '--font-serif',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-mono',
 })
 
 export const metadata: Metadata = {
-  title: 'Rakt Rahasya - Track Your Cycle, Own Your Power',
-  description: 'A supportive menstrual hygiene tracking and awareness app designed to empower girls and young women.',
+  title: 'Rakt Rahasya — Private Menstrual Cycle & Health Companion',
+  description:
+    'Log periods, symptoms, and daily moods clearly, follow personal cycle predictions, and explore reproductive health guides in private.',
   keywords: 'menstrual health, period tracking, women health, cycle tracking, menstrual hygiene',
-  authors: [{ name: 'Rakt Rahasya Team' }],
+  authors: [{ name: 'Yash Chauhan' }],
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
-  themeColor: '#dc2626',
+  themeColor: '#141415',
 }
 
 export default function RootLayout({
@@ -35,18 +43,22 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.variable} ${poppins.variable} font-sans antialiased bg-charcoal-900 text-white`}>
+    <html
+      lang="en"
+      className={`dark ${instrumentSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="font-sans antialiased bg-[var(--bg-page)] text-[var(--ink-primary)]">
         <ThemeProvider>
           {children}
           <Toaster
             position="top-center"
             toastOptions={{
-              duration: 4000,
+              duration: 3600,
               style: {
-                background: '#1a1d20',
-                color: '#fff',
-                border: '1px solid #dc2626',
+                background: 'var(--bg-card)',
+                color: 'var(--ink-primary)',
+                border: '1px solid var(--hairline-strong)',
+                fontSize: '14px',
               },
             }}
           />
