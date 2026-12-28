@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import Logo from '@/components/Logo'
-import { registerUser, saveStoredProfile } from '@/lib/api'
+import { ApiError, registerUser, saveStoredProfile } from '@/lib/api'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -41,7 +41,11 @@ export default function RegisterPage() {
       localStorage.setItem('user', JSON.stringify(response.user))
       toast.success('Account created')
       router.push('/dashboard')
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+        toast.error(error.message)
+        return
+      }
       saveStoredProfile({
         name: name.trim(),
         email: email.trim() || null,
@@ -49,7 +53,7 @@ export default function RegisterPage() {
         weight: Number(weight),
         lastPeriodDate,
       })
-      toast.success('Saved locally to this browser')
+      toast.success('Saved locally while database is offline')
       router.push('/dashboard')
     } finally {
       setIsSubmitting(false)

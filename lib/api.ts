@@ -1,7 +1,17 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  'http://localhost:5000'
+  ''
+
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
 
 type ApiResponse<T> = T & {
   message?: string
@@ -30,7 +40,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<ApiR
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    credentials: 'include',
+    credentials: API_BASE_URL ? 'include' : 'same-origin',
     ...options,
     headers,
   })
@@ -38,7 +48,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<ApiR
   const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    throw new Error(data?.error || data?.message || 'API request failed')
+    throw new ApiError(data?.error || data?.message || 'API request failed', response.status)
   }
 
   return data
@@ -196,7 +206,7 @@ export async function saveCycleLog(payload: LogPayload) {
 }
 
 export async function checkBackendHealth() {
-  return request<{ status: string; message: string }>('/api/health')
+  return request<{ status: string; message: string; database?: string }>('/api/health')
 }
 
 export async function syncOrSaveCycleLog(payload: LogPayload): Promise<{ synced: boolean }> {
