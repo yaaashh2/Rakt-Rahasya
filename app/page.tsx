@@ -6,46 +6,50 @@ import { motion } from 'framer-motion'
 import { ArrowRight, BookOpen, Calendar, Lock, Users } from 'lucide-react'
 import Logo from '@/components/Logo'
 
-const previewPhases = [
+const cyclePhases = [
   {
     id: 'menstrual',
     label: 'Menstrual',
-    day: 3,
-    remaining: 25,
-    flow: 'Medium',
-    mood: 'Calm',
-    symptoms: 2,
-    note: 'Period active · Days 1–5',
+    range: 'Days 1–5',
+    startDay: 1,
+    endDay: 5,
+    color: '#e5484d',
+    summary: 'Uterine lining sheds at the start of a new cycle',
+    focus: 'Flow intensity & comfort care',
+    track: 'Pads/cup changes, cramps, rest',
   },
   {
     id: 'follicular',
     label: 'Follicular',
-    day: 5,
-    remaining: 23,
-    flow: 'Light',
-    mood: 'Happy',
-    symptoms: 1,
-    note: 'Post-period recovery · Days 6–12',
+    range: 'Days 6–12',
+    startDay: 6,
+    endDay: 12,
+    color: '#a1a1a6',
+    summary: 'Post-period recovery as estrogen begins to rise',
+    focus: 'Energy & sleep baseline',
+    track: 'Mood shifts, activity, spotting',
   },
   {
     id: 'ovulation',
     label: 'Ovulation',
-    day: 14,
-    remaining: 14,
-    flow: 'None',
-    mood: 'Energetic',
-    symptoms: 0,
-    note: 'Peak fertile window · Days 13–15',
+    range: 'Days 13–15',
+    startDay: 13,
+    endDay: 15,
+    color: '#d99b43',
+    summary: 'Estimated mid-cycle fertile window',
+    focus: 'Fertile window awareness',
+    track: 'Energy peaks, mild pelvic notes',
   },
   {
     id: 'luteal',
     label: 'Luteal',
-    day: 22,
-    remaining: 6,
-    flow: 'None',
-    mood: 'Tired',
-    symptoms: 2,
-    note: 'Pre-period check-in · Days 16–28',
+    range: 'Days 16–28',
+    startDay: 16,
+    endDay: 28,
+    color: '#4cc38a',
+    summary: 'Pre-period phase leading toward the next cycle',
+    focus: 'PMS & symptom patterns',
+    track: 'Bloating, cravings, fatigue',
   },
 ] as const
 
@@ -77,9 +81,9 @@ const capabilities = [
 ]
 
 export default function HomePage() {
-  const [selectedPhaseId, setSelectedPhaseId] = useState<string>('follicular')
+  const [selectedPhaseId, setSelectedPhaseId] = useState<string>('menstrual')
   const activePhase =
-    previewPhases.find((p) => p.id === selectedPhaseId) || previewPhases[1]
+    cyclePhases.find((p) => p.id === selectedPhaseId) || cyclePhases[0]
 
   const totalDays = 28
 
@@ -111,8 +115,8 @@ export default function HomePage() {
             >
               Sign in
             </Link>
-            <Link href="/dashboard" className="btn-secondary py-2 px-4 text-xs sm:text-sm">
-              Open Dashboard
+            <Link href="/register" className="btn-secondary py-2 px-4 text-xs sm:text-sm">
+              Create account
             </Link>
           </div>
         </div>
@@ -142,12 +146,12 @@ export default function HomePage() {
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
               <Link href="/dashboard" className="btn-secondary px-6 py-3">
-                Explore Dashboard
+                Open App
               </Link>
             </div>
           </motion.div>
 
-          {/* Right Product Moment: Interactive 28-Day Cycle Dial */}
+          {/* Right Product Reference: Educational 28-Day Phase Diagram */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -158,15 +162,15 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-[color:var(--hairline)]">
                 <div>
                   <p className="text-sm font-medium text-[var(--ink-primary)]">
-                    Cycle window preview
+                    Cycle phase guide
                   </p>
                   <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                    {activePhase.note}
+                    Typical 28-day reference · Sign in to track your own dates
                   </p>
                 </div>
 
                 <div className="flex items-center gap-1 bg-[var(--bg-landing-raised)] p-1 rounded-lg border border-[color:var(--hairline)]">
-                  {previewPhases.map((phase) => (
+                  {cyclePhases.map((phase) => (
                     <button
                       key={phase.id}
                       type="button"
@@ -183,7 +187,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Cycle Dial SVG + Central Readout */}
+              {/* Phase Range Dial SVG */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center py-7">
                 <div className="sm:col-span-6 flex items-center justify-center">
                   <div className="relative w-48 h-48 flex items-center justify-center">
@@ -192,20 +196,18 @@ export default function HomePage() {
                         const dayNum = idx + 1
                         const angle = (idx / totalDays) * 360 - 90
                         const rad = (angle * Math.PI) / 180
+                        const inSelected =
+                          dayNum >= activePhase.startDay && dayNum <= activePhase.endDay
                         const rInner = 70
-                        const rOuter = dayNum === activePhase.day ? 88 : 83
+                        const rOuter = inSelected ? 87 : 81
                         const x1 = 100 + rInner * Math.cos(rad)
                         const y1 = 100 + rInner * Math.sin(rad)
                         const x2 = 100 + rOuter * Math.cos(rad)
                         const y2 = 100 + rOuter * Math.sin(rad)
 
-                        let stroke = 'rgba(237, 237, 237, 0.16)'
-                        if (dayNum <= 5) stroke = 'rgba(229, 72, 77, 0.55)'
-                        else if (dayNum === 14) stroke = '#d99b43'
-                        else if (dayNum >= 12 && dayNum <= 16) stroke = 'rgba(76, 195, 138, 0.5)'
-
-                        if (dayNum === activePhase.day) {
-                          stroke = '#e5484d'
+                        let stroke = 'rgba(237, 237, 237, 0.14)'
+                        if (inSelected) {
+                          stroke = activePhase.color
                         }
 
                         return (
@@ -216,82 +218,72 @@ export default function HomePage() {
                             x2={x2}
                             y2={y2}
                             stroke={stroke}
-                            strokeWidth={dayNum === activePhase.day ? 4 : 2.5}
+                            strokeWidth={inSelected ? 3.5 : 2}
                             strokeLinecap="round"
                           />
                         )
                       })}
                     </svg>
 
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
                       <span className="text-xs font-mono text-[var(--ink-muted)]">
                         {activePhase.label}
                       </span>
-                      <span className="text-3xl font-medium tabular-nums text-[var(--ink-primary)] mt-1">
-                        Day {activePhase.day}
+                      <span className="text-2xl font-medium tabular-nums text-[var(--ink-primary)] mt-1">
+                        {activePhase.range}
                       </span>
-                      <span className="text-xs text-[var(--ink-secondary)] tabular-nums mt-1">
-                        {activePhase.remaining} days to period
+                      <span className="text-[11px] text-[var(--ink-secondary)] mt-1">
+                        Reference range
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Live Logged Metrics Preview */}
+                {/* Factual Phase Reference Rows */}
                 <div className="sm:col-span-6 space-y-3">
                   <div className="bg-[var(--bg-landing-raised)] border border-[color:var(--hairline)] rounded-xl p-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-[var(--ink-muted)]">Flow status</span>
-                      <span className="text-sm font-medium text-[var(--ink-primary)]">
-                        {activePhase.flow}
-                      </span>
-                    </div>
+                    <p className="text-[11px] font-mono text-[var(--ink-muted)] mb-1">Overview</p>
+                    <p className="text-xs leading-5 text-[var(--ink-primary)]">
+                      {activePhase.summary}
+                    </p>
                   </div>
                   <div className="bg-[var(--bg-landing-raised)] border border-[color:var(--hairline)] rounded-xl p-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-[var(--ink-muted)]">Recorded mood</span>
-                      <span className="text-sm font-medium text-[var(--ink-primary)]">
-                        {activePhase.mood}
-                      </span>
-                    </div>
+                    <p className="text-[11px] font-mono text-[var(--ink-muted)] mb-1">Focus</p>
+                    <p className="text-xs leading-5 text-[var(--ink-primary)]">
+                      {activePhase.focus}
+                    </p>
                   </div>
                   <div className="bg-[var(--bg-landing-raised)] border border-[color:var(--hairline)] rounded-xl p-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-[var(--ink-muted)]">Active symptoms</span>
-                      <span className="text-sm font-mono font-medium tabular-nums text-[var(--ink-primary)]">
-                        {activePhase.symptoms}
-                      </span>
-                    </div>
+                    <p className="text-[11px] font-mono text-[var(--ink-muted)] mb-1">What to log</p>
+                    <p className="text-xs leading-5 text-[var(--ink-primary)]">
+                      {activePhase.track}
+                    </p>
                   </div>
                 </div>
               </div>
 
-              {/* 28-segment Signature Progress Bar */}
+              {/* 28-segment Phase Sequence Bar */}
               <div className="pt-4 border-t border-[color:var(--hairline)]">
                 <div className="flex items-center justify-between text-xs text-[var(--ink-muted)] mb-2">
-                  <span>28-day cycle sequence</span>
-                  <span className="font-mono tabular-nums">
-                    {activePhase.day} / {totalDays}
-                  </span>
+                  <span>Typical 28-day phase span</span>
+                  <span className="font-mono tabular-nums">{activePhase.range}</span>
                 </div>
-                <div className="grid grid-cols-28 gap-1" style={{ gridTemplateColumns: 'repeat(28, minmax(0, 1fr))' }}>
+                <div
+                  className="grid gap-1"
+                  style={{ gridTemplateColumns: 'repeat(28, minmax(0, 1fr))' }}
+                >
                   {Array.from({ length: totalDays }).map((_, idx) => {
                     const dayNum = idx + 1
-                    const isCurrent = dayNum === activePhase.day
-                    const isPast = dayNum < activePhase.day
-                    const isPeriod = dayNum <= 5
+                    const inSelected =
+                      dayNum >= activePhase.startDay && dayNum <= activePhase.endDay
                     return (
                       <div
                         key={dayNum}
                         className="h-1.5 rounded-sm transition-colors duration-150"
                         style={{
-                          backgroundColor: isCurrent
-                            ? 'var(--accent)'
-                            : isPast
-                              ? isPeriod
-                                ? 'rgba(229, 72, 77, 0.55)'
-                                : 'var(--ink-secondary)'
-                              : 'var(--bg-landing-raised)',
+                          backgroundColor: inSelected
+                            ? activePhase.color
+                            : 'var(--bg-landing-raised)',
                         }}
                       />
                     )
