@@ -56,12 +56,18 @@ export default function MoodTracker({ currentMood, onMoodChange }: MoodTrackerPr
         })}
       </div>
 
-      {activeOption && (
+      {activeOption ? (
         <div className="mt-4 px-3.5 py-2.5 bg-[var(--bg-raised)] border border-[color:var(--hairline)] rounded-lg">
           <p className="text-xs text-[var(--ink-secondary)]">
             <span className="text-[var(--ink-primary)] font-medium">{activeOption.label}</span>
             {' — '}
             {activeOption.note}
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 px-3.5 py-2.5 bg-[var(--bg-raised)] border border-[color:var(--hairline)] rounded-lg">
+          <p className="text-xs text-[var(--ink-muted)]">
+            No mood logged yet. Select how you feel or sign in to save daily check-ins.
           </p>
         </div>
       )}

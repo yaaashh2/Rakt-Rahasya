@@ -12,16 +12,14 @@ import {
   startOfMonth,
   subMonths,
 } from 'date-fns'
+import { getCycleDayForDate } from '@/lib/cycle'
 
 interface CycleCalendarProps {
   currentDate: Date
   cycleData: {
-    currentDay: number
     cycleLength: number
     periodLength: number
-    nextPeriod: number
-    phase: 'menstrual' | 'follicular' | 'ovulation' | 'luteal'
-    lastPeriodDate?: string
+    lastPeriodDate?: string | null
   }
   compact?: boolean
   onDateSelect?: (date: Date) => void
@@ -40,21 +38,17 @@ export default function CycleCalendar({
   const monthEnd = endOfMonth(currentMonth)
   const monthDays = eachDayOfInterval({ start: monthStart, end: monthEnd })
 
-  const anchorDate = cycleData.lastPeriodDate ? new Date(cycleData.lastPeriodDate) : new Date('2024-01-01')
-
-  const getCycleDay = (date: Date) => {
-    const raw = Math.floor((date.getTime() - anchorDate.getTime()) / (1000 * 60 * 60 * 24))
-    const mod = ((raw % cycleData.cycleLength) + cycleData.cycleLength) % cycleData.cycleLength
-    return mod + 1
-  }
+  const hasBaseline = Boolean(cycleData.lastPeriodDate)
 
   const getDayType = (date: Date) => {
-    const cycleDay = getCycleDay(date)
-    const ovDay = Math.floor(cycleData.cycleLength / 2)
+    if (!cycleData.lastPeriodDate) return 'normal'
+    const cycleDay = getCycleDayForDate(cycleData.lastPeriodDate, cycleData.cycleLength, date)
+    if (!cycleDay) return 'normal'
+    const ovDay = Math.max(cycleData.periodLength + 1, cycleData.cycleLength - 14)
 
     if (cycleDay <= cycleData.periodLength) return 'period'
     if (cycleDay === ovDay) return 'ovulation'
-    if (cycleDay > ovDay - 3 && cycleDay < ovDay + 3) return 'fertile'
+    if (cycleDay >= ovDay - 3 && cycleDay <= ovDay + 1) return 'fertile'
     return 'normal'
   }
 
@@ -90,14 +84,20 @@ export default function CycleCalendar({
                 type="button"
                 onClick={() => handleDateClick(date)}
                 className={`cycle-day mx-auto ${dayType !== 'normal' ? dayType : ''} ${
-                  isSelected ? 'active' : ''
-                } ${isToday && !isSelected ? 'ring-1 ring-[color:var(--hairline-strong)]' : ''}`}
+                  isSelected && hasBaseline ? 'active' : ''
+                } ${isToday && (!isSelected || !hasBaseline) ? 'ring-1 ring-[color:var(--hairline-strong)]' : ''}`}
               >
                 {format(date, 'd')}
               </button>
             )
           })}
         </div>
+
+        {!hasBaseline && (
+          <p className="text-[11px] text-[var(--ink-muted)] text-center pt-1">
+            Sign in with your last period date to highlight predicted cycle phases.
+          </p>
+        )}
       </div>
     )
   }

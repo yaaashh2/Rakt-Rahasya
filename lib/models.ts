@@ -2,14 +2,14 @@ import mongoose, { Schema } from 'mongoose'
 
 const userSchema = new Schema(
   {
-    email: { type: String, unique: true, sparse: true },
+    email: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
     password: { type: String, select: false },
-    name: { type: String, required: true },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
     avatar: { type: String, default: '1' },
-    age: { type: Number, required: true },
-    weight: { type: Number, required: true },
-    cycleLength: { type: Number, default: 28 },
-    periodLength: { type: Number, default: 5 },
+    age: { type: Number, required: true, min: 10, max: 100 },
+    weight: { type: Number, required: true, min: 20, max: 300 },
+    cycleLength: { type: Number, default: 28, min: 20, max: 45 },
+    periodLength: { type: Number, default: 5, min: 1, max: 12 },
     lastPeriodDate: { type: Date, required: true },
     isGuest: { type: Boolean, default: false },
     preferences: {
@@ -20,7 +20,7 @@ const userSchema = new Schema(
         ovulationReminder: { type: Boolean, default: true },
         waterReminder: { type: Boolean, default: true },
         selfCareReminder: { type: Boolean, default: true },
-        productRefillReminder: { type: Boolean, default: true },
+        productRefillReminder: { type: Boolean, default: false },
         reminderTime: { type: String, default: '09:00' },
       },
       privacy: {
@@ -40,19 +40,20 @@ const cycleLogSchema = new Schema(
     flowIntensity: { type: String, enum: ['light', 'medium', 'heavy'], required: true },
     // Mixed supports both flat client strings and legacy { type, severity } Express objects.
     symptoms: { type: [Schema.Types.Mixed], default: [] },
-    notes: { type: String, default: '' },
+    notes: { type: String, default: '', maxlength: 2000 },
     selfCare: { type: [String], default: [] },
     selfCareActivities: { type: [Schema.Types.Mixed], default: [] },
     mood: { type: Schema.Types.Mixed, default: 'calm' },
   },
   { timestamps: true }
 )
+cycleLogSchema.index({ userId: 1, date: -1 })
 
 const communityPostSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    title: { type: String, required: true },
-    content: { type: String, required: true },
+    title: { type: String, required: true, trim: true, maxlength: 140 },
+    content: { type: String, required: true, trim: true, maxlength: 3000 },
     category: {
       type: String,
       enum: ['question', 'questions', 'tip', 'tips', 'support', 'discussion'],
@@ -60,6 +61,7 @@ const communityPostSchema = new Schema(
     },
     isAnonymous: { type: Boolean, default: true },
     likes: { type: Number, default: 0 },
+    likedBy: { type: [Schema.Types.ObjectId], ref: 'User', default: [] },
     comments: [
       {
         userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -72,6 +74,26 @@ const communityPostSchema = new Schema(
   },
   { timestamps: true }
 )
+communityPostSchema.index({ createdAt: -1 })
+
+const reminderSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    type: {
+      type: String,
+      enum: ['period', 'ovulation', 'water', 'self_care', 'custom'],
+      default: 'custom',
+    },
+    title: { type: String, required: true, trim: true, maxlength: 100 },
+    message: { type: String, default: '', maxlength: 300 },
+    time: { type: String, default: '09:00' },
+    frequency: { type: String, enum: ['Daily', 'Weekly', 'Monthly'], default: 'Daily' },
+    isActive: { type: Boolean, default: true },
+    nextTrigger: { type: String, required: true },
+  },
+  { timestamps: true }
+)
+reminderSchema.index({ userId: 1, createdAt: -1 })
 
 const resourceSchema = new Schema(
   {
@@ -119,6 +141,7 @@ export const User = mongoose.models.User || mongoose.model('User', userSchema)
 export const CycleLog = mongoose.models.CycleLog || mongoose.model('CycleLog', cycleLogSchema)
 export const CommunityPost =
   mongoose.models.CommunityPost || mongoose.model('CommunityPost', communityPostSchema)
+export const Reminder = mongoose.models.Reminder || mongoose.model('Reminder', reminderSchema)
 export const Resource = mongoose.models.Resource || mongoose.model('Resource', resourceSchema)
 export const EducationModule =
   mongoose.models.EducationModule || mongoose.model('EducationModule', educationModuleSchema)

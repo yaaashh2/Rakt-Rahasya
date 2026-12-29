@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import { Activity, Droplets, StickyNote } from 'lucide-react'
-import { syncOrSaveCycleLog } from '@/lib/api'
+import toast from 'react-hot-toast'
+import { hasAuthToken, saveCycleLog } from '@/lib/api'
+import { todayLocalDateString } from '@/lib/cycle'
 
 interface QuickLogProps {
   onLogComplete?: (data: {
@@ -38,28 +40,36 @@ export default function QuickLog({ onLogComplete }: QuickLogProps) {
 
   const handleSubmit = async () => {
     if (!flowIntensity) return
+    if (!hasAuthToken()) {
+      toast.error('Please sign in to save your daily log')
+      return
+    }
     setIsSubmitting(true)
 
     try {
-      await syncOrSaveCycleLog({
-        date: new Date().toISOString(),
+      const now = new Date()
+      await saveCycleLog({
+        date: `${todayLocalDateString(now)}T12:00:00Z`,
         flowIntensity,
         symptoms,
         mood: 'calm',
         notes,
         selfCare: [],
-      }).catch(() => ({ synced: false }))
+      })
 
+      toast.success('Daily log saved to your account')
       onLogComplete?.({
         flowIntensity,
         symptoms,
         notes,
-        date: new Date(),
+        date: now,
       })
 
       setFlowIntensity(null)
       setSymptoms([])
       setNotes('')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to save daily log')
     } finally {
       setIsSubmitting(false)
     }

@@ -1,11 +1,19 @@
 'use client'
 
-import { useState } from 'react'
-import { Download, Moon, Sun, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Download, Moon, Save, Sun, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import AppShell from '@/components/AppShell'
 import { useTheme } from '@/components/ThemeProvider'
-import { getStoredLogs } from '@/lib/api'
+import {
+  clearAuthSession,
+  clearLocalCache,
+  fetchCycleLogs,
+  fetchReminders,
+  getProfile,
+  hasAuthToken,
+  updateProfile,
+} from '@/lib/api'
 
 type NotificationKey =
   | 'periodReminder'
@@ -18,6 +26,8 @@ type PrivacyKey = 'anonymousMode' | 'dataSharing' | 'locationSharing'
 
 export default function SettingsPage() {
   const { theme, toggleTheme } = useTheme()
+  const [signedIn, setSignedIn] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [notifications, setNotifications] = useState({
     periodReminder: true,
     ovulationReminder: true,
@@ -35,6 +45,29 @@ export default function SettingsPage() {
 
   const [language, setLanguage] = useState('en')
 
+  useEffect(() => {
+    if (!hasAuthToken()) {
+      setSignedIn(false)
+      return
+    }
+    setSignedIn(true)
+    getProfile()
+      .then((profile) => {
+        if (profile.preferences?.notifications) {
+          setNotifications((prev) => ({ ...prev, ...profile.preferences.notifications }))
+        }
+        if (profile.preferences?.privacy) {
+          setPrivacy((prev) => ({ ...prev, ...profile.preferences.privacy }))
+        }
+        if (profile.preferences?.language) {
+          setLanguage(profile.preferences.language)
+        }
+      })
+      .catch(() => {
+        if (!hasAuthToken()) setSignedIn(false)
+      })
+  }, [])
+
   const handleNotificationToggle = (key: NotificationKey) => {
     setNotifications((prev) => ({
       ...prev,
@@ -49,33 +82,83 @@ export default function SettingsPage() {
     }))
   }
 
-  const handleDataExport = () => {
-    const logs = getStoredLogs()
-    const payload = JSON.stringify({ logs, notifications, privacy, language }, null, 2)
-    const blob = new Blob([payload], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'rakt-rahasya-backup.json'
-    link.click()
-    URL.revokeObjectURL(url)
-    toast.success('Exported local backup')
+  const handleSavePreferences = async () => {
+    if (!signedIn) {
+      toast('Sign in to save preferences to your account')
+      return
+    }
+    setIsSaving(true)
+    try {
+      await updateProfile({
+        preferences: {
+          theme,
+          language,
+          notifications,
+          privacy,
+        },
+      })
+      toast.success('Preferences saved to your account')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save preferences')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleDataExport = async () => {
+    if (!signedIn) {
+      toast.error('Sign in to export your account backup')
+      return
+    }
+    try {
+      const [profile, logs, reminders] = await Promise.all([
+        getProfile(),
+        fetchCycleLogs(),
+        fetchReminders(),
+      ])
+      const payload = JSON.stringify({ profile, logs, reminders }, null, 2)
+      const blob = new Blob([payload], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'rakt-rahasya-backup.json'
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Exported account backup')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not export backup')
+    }
   }
 
   const handleClearLocalData = () => {
-    localStorage.removeItem('rakt_rahasya_logs')
-    localStorage.removeItem('rakt_rahasya_profile')
-    toast.success('Cleared locally stored browser logs')
+    clearLocalCache()
+    if (signedIn) {
+      clearAuthSession()
+      setSignedIn(false)
+    }
+    toast.success('Cleared session and browser data')
   }
 
   return (
     <AppShell
       title="Settings"
-      subtitle="Appearance, notification schedule, privacy controls, and local data"
+      subtitle="Appearance, notification schedule, privacy controls, and account data"
+      action={
+        signedIn ? (
+          <button
+            type="button"
+            onClick={handleSavePreferences}
+            disabled={isSaving}
+            className="btn-primary py-2 px-4 text-xs sm:text-sm disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" strokeWidth={1.5} />
+            <span>{isSaving ? 'Saving...' : 'Save changes'}</span>
+          </button>
+        ) : undefined
+      }
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-6 space-y-6">
-          {/* Appearance */}
           <div className="card-dark space-y-4">
             <h2 className="text-base font-medium text-[var(--ink-primary)]">Appearance</h2>
             <div className="flex items-center justify-between p-4 rounded-lg bg-[var(--bg-deep)] border border-[color:var(--hairline)]">
@@ -109,7 +192,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Notifications */}
           <div className="card-dark space-y-3">
             <h2 className="text-base font-medium text-[var(--ink-primary)]">Notifications</h2>
             {([
@@ -183,7 +265,6 @@ export default function SettingsPage() {
         </div>
 
         <div className="lg:col-span-6 space-y-6">
-          {/* Privacy */}
           <div className="card-dark space-y-3">
             <h2 className="text-base font-medium text-[var(--ink-primary)]">Privacy &amp; security</h2>
             {([
@@ -200,7 +281,7 @@ export default function SettingsPage() {
               {
                 key: 'locationSharing',
                 label: 'Regional resource lookup',
-                description: 'Prefer nearby clinic listings in Resources',
+                description: 'Prefer nearby support listings in Resources',
               },
             ] as const).map((setting) => (
               <div
@@ -231,9 +312,8 @@ export default function SettingsPage() {
             ))}
           </div>
 
-          {/* Language */}
           <div className="card-dark space-y-3">
-            <h2 className="text-base font-medium text-[var(--ink-primary)]">Language</h2>
+            <h2 className="text-base font-medium text-[var(--ink-primary)]">Language preference</h2>
             <div className="grid grid-cols-2 gap-3">
               {[
                 { code: 'en', label: 'English', tag: 'EN' },
@@ -256,7 +336,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Data Management */}
           <div className="card-dark space-y-3">
             <h2 className="text-base font-medium text-[var(--ink-primary)]">Data management</h2>
             <button
@@ -268,7 +347,9 @@ export default function SettingsPage() {
                 <Download className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
                 <div>
                   <p className="text-sm font-medium text-[var(--ink-primary)]">Export JSON</p>
-                  <p className="text-xs text-[var(--ink-muted)]">Download stored cycle records</p>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Download your synced profile, logs, and reminders
+                  </p>
                 </div>
               </div>
             </button>
@@ -281,9 +362,11 @@ export default function SettingsPage() {
               <div className="flex items-center gap-3 text-left">
                 <Trash2 className="w-4 h-4 text-[var(--accent)]" strokeWidth={1.5} />
                 <div>
-                  <p className="text-sm font-medium text-[var(--ink-primary)]">Clear browser data</p>
+                  <p className="text-sm font-medium text-[var(--ink-primary)]">
+                    Sign out &amp; clear browser data
+                  </p>
                   <p className="text-xs text-[var(--ink-muted)]">
-                    Remove locally saved logs and settings
+                    Removes local tokens and cached session records from this browser
                   </p>
                 </div>
               </div>

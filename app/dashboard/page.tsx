@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, BookOpen, Plus, TrendingUp } from 'lucide-react'
+import { ArrowRight, BookOpen, LogIn, Plus, TrendingUp, UserPlus } from 'lucide-react'
+import toast from 'react-hot-toast'
 import AppShell from '@/components/AppShell'
 import CycleCalendar from '@/components/CycleCalendar'
 import MoodTracker from '@/components/MoodTracker'
@@ -11,91 +12,60 @@ import {
   UserProfile,
   fetchCycleLogs,
   getProfile,
-  getStoredLogs,
-  getStoredProfile,
   hasAuthToken,
+  saveCycleLog,
 } from '@/lib/api'
-
-function calculateCycleDay(lastPeriodDate: string, cycleLength: number) {
-  const last = new Date(lastPeriodDate)
-  const today = new Date()
-  last.setHours(0, 0, 0, 0)
-  today.setHours(0, 0, 0, 0)
-  const diffMs = today.getTime() - last.getTime()
-  const diffDays = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24))) + 1
-  return ((diffDays - 1) % cycleLength) + 1
-}
-
-function getCyclePhase(day: number, cycleLength: number, periodLength: number) {
-  if (day <= periodLength) return { id: 'menstrual' as const, label: 'Menstrual phase' }
-  const ovDay = Math.floor(cycleLength / 2)
-  if (day >= ovDay - 1 && day <= ovDay + 1) {
-    return { id: 'ovulation' as const, label: 'Ovulation phase' }
-  }
-  if (day < ovDay - 1) return { id: 'follicular' as const, label: 'Follicular phase' }
-  return { id: 'luteal' as const, label: 'Luteal phase' }
-}
+import { calculateCycleMetrics, todayLocalDateString } from '@/lib/cycle'
 
 export default function DashboardPage() {
-  const [currentDate] = useState(new Date('2026-12-28T12:00:00Z'))
-  const [cycleDay, setCycleDay] = useState(5)
-  const [nextPeriod, setNextPeriod] = useState(23)
-  const [currentMood, setCurrentMood] = useState('happy')
-  const [todayLogged, setTodayLogged] = useState(false)
-  const [profile, setProfile] = useState<Partial<UserProfile> | null>(null)
+  const [today, setToday] = useState<Date | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [signedIn, setSignedIn] = useState(false)
+  const [profile, setProfile] = useState<UserProfile | null>(null)
   const [cycleLogs, setCycleLogs] = useState<CycleLogEntry[]>([])
-  const [isSynced, setIsSynced] = useState(false)
+  const [currentMood, setCurrentMood] = useState('')
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
+    const now = new Date()
+    setToday(now)
+
     const loadDashboard = async () => {
-      const localLogs = getStoredLogs()
-      const localProfile = getStoredProfile()
-
-      if (localProfile) {
-        setProfile(localProfile)
-        if (localProfile.lastPeriodDate) {
-          const length = localProfile.cycleLength ?? 28
-          const day = calculateCycleDay(localProfile.lastPeriodDate, length)
-          setCycleDay(day)
-          setNextPeriod(Math.max(1, length - day + 1))
-        }
-      }
-
-      if (localLogs.length > 0) {
-        setCycleLogs(localLogs)
-        setTodayLogged(true)
-        if (localLogs[0].mood) setCurrentMood(localLogs[0].mood)
-      }
-
       if (!hasAuthToken()) {
+        setSignedIn(false)
+        setProfile(null)
+        setCycleLogs([])
+        setCurrentMood('')
+        setIsLoading(false)
         return
       }
 
+      setSignedIn(true)
       try {
-        const profileData = await getProfile()
+        const [profileData, logs] = await Promise.all([
+          getProfile(),
+          fetchCycleLogs(
+            new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString(),
+            now.toISOString()
+          ),
+        ])
+
         setProfile(profileData)
-
-        const day = calculateCycleDay(profileData.lastPeriodDate, profileData.cycleLength)
-        setCycleDay(day)
-        setNextPeriod(Math.max(1, profileData.cycleLength - day + 1))
-
-        const endDate = new Date().toISOString()
-        const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-        const logs = await fetchCycleLogs(startDate, endDate)
         setCycleLogs(logs)
-        setIsSynced(true)
 
-        const today = new Date().toDateString()
-        const todayLog = logs.find((log) => new Date(log.date).toDateString() === today)
-        setTodayLogged(Boolean(todayLog))
-
-        if (todayLog?.mood) {
-          setCurrentMood(todayLog.mood)
-        } else if (logs.length > 0 && logs[0].mood) {
-          setCurrentMood(logs[0].mood)
+        const todayPrefix = todayLocalDateString(now)
+        const todayLog = logs.find((log) => log.date.slice(0, 10) === todayPrefix)
+        setCurrentMood(todayLog?.mood || logs[0]?.mood || '')
+        setLoadError(null)
+      } catch (err) {
+        setLoadError(
+          err instanceof Error ? err.message : 'Unable to load your account data right now.'
+        )
+        if (!hasAuthToken()) {
+          setSignedIn(false)
         }
-      } catch {
-        // Fallback silently to local/sample state when backend API is offline
+      } finally {
+        setIsLoading(false)
       }
     }
 
@@ -104,47 +74,135 @@ export default function DashboardPage() {
 
   const cycleLength = profile?.cycleLength ?? 28
   const periodLength = profile?.periodLength ?? 5
-  const phaseInfo = getCyclePhase(cycleDay, cycleLength, periodLength)
+  const metrics =
+    profile?.lastPeriodDate && today
+      ? calculateCycleMetrics(profile.lastPeriodDate, cycleLength, periodLength, today)
+      : null
 
-  const latestLog = cycleLogs[0]
-  const currentFlow = latestLog?.flowIntensity ?? 'Medium'
-  const formattedFlow = currentFlow.charAt(0).toUpperCase() + currentFlow.slice(1)
-  const formattedMood = currentMood.charAt(0).toUpperCase() + currentMood.slice(1)
-  const currentSymptomsCount = todayLogged ? latestLog?.symptoms?.length ?? 0 : 2
+  const todayPrefix = today ? todayLocalDateString(today) : ''
+  const todayLog = todayPrefix
+    ? cycleLogs.find((log) => log.date.slice(0, 10) === todayPrefix) ?? null
+    : null
+  const latestLog = todayLog ?? cycleLogs[0] ?? null
 
-  const cycleData = {
-    currentDay: cycleDay,
-    cycleLength,
-    periodLength,
-    nextPeriod,
-    phase: phaseInfo.id,
-    lastPeriodDate: profile?.lastPeriodDate,
+  const formattedFlow = latestLog?.flowIntensity
+    ? latestLog.flowIntensity.charAt(0).toUpperCase() + latestLog.flowIntensity.slice(1)
+    : '—'
+  const formattedMood = currentMood
+    ? currentMood.charAt(0).toUpperCase() + currentMood.slice(1)
+    : 'Not logged'
+  const symptomsCount = todayLog ? todayLog.symptoms.length : latestLog ? latestLog.symptoms.length : 0
+
+  const handleMoodChange = async (mood: string) => {
+    setCurrentMood(mood)
+    if (!signedIn || !today) {
+      toast('Sign in to save mood check-ins to your account')
+      return
+    }
+    try {
+      const flow = latestLog?.flowIntensity ?? 'medium'
+      const result = await saveCycleLog({
+        date: `${todayLocalDateString(today)}T12:00:00Z`,
+        flowIntensity: flow,
+        symptoms: todayLog?.symptoms ?? [],
+        mood,
+        notes: todayLog?.notes ?? '',
+        selfCare: todayLog?.selfCare ?? [],
+      })
+      setCycleLogs((prev) => [
+        result.log,
+        ...prev.filter((item) => item.date.slice(0, 10) !== result.log.date.slice(0, 10)),
+      ])
+      toast.success('Mood saved to your account')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save mood right now')
+    }
   }
 
   const statCards = [
-    { label: 'Current cycle day', value: `${cycleDay}`, meta: `of ${cycleLength} days`, mono: true },
-    { label: 'Days to next period', value: `${nextPeriod}`, meta: phaseInfo.label, mono: true },
-    { label: 'Flow logged', value: formattedFlow, meta: todayLogged ? 'Recorded' : 'Baseline', mono: false },
     {
-      label: 'Active symptoms',
-      value: `${currentSymptomsCount}`,
-      meta: isSynced ? 'Synced' : 'Local view',
+      label: 'Current cycle day',
+      value: metrics ? `${metrics.cycleDay}` : '—',
+      meta: metrics ? `of ${metrics.cycleLength} days` : 'Sign in to track',
+      mono: true,
+    },
+    {
+      label: 'Days to next period',
+      value: metrics ? `${metrics.nextPeriod}` : '—',
+      meta: metrics ? metrics.phaseLabel : 'No baseline yet',
+      mono: true,
+    },
+    {
+      label: 'Flow logged',
+      value: formattedFlow,
+      meta: todayLog ? 'Recorded today' : latestLog ? 'Last logged entry' : 'No entries yet',
+      mono: false,
+    },
+    {
+      label: 'Symptoms logged',
+      value: latestLog ? `${symptomsCount}` : '—',
+      meta: todayLog ? 'Today' : latestLog ? 'Latest entry' : 'No entries yet',
       mono: true,
     },
   ]
 
+  const calendarCycleData = {
+    cycleLength,
+    periodLength,
+    lastPeriodDate: profile?.lastPeriodDate ?? null,
+  }
+
   return (
     <AppShell
       title={profile?.name ? `${profile.name}'s cycle overview` : 'Cycle overview'}
-      subtitle={`${phaseInfo.label} · Day ${cycleDay} of ${cycleLength}`}
+      subtitle={
+        metrics
+          ? `${metrics.phaseLabel} · Day ${metrics.cycleDay} of ${metrics.cycleLength}`
+          : 'Private cycle tracking, forecasts, and health records'
+      }
       action={
-        <Link href="/log" className="btn-primary py-2 px-4 text-xs sm:text-sm">
-          <Plus className="w-4 h-4" strokeWidth={1.5} />
-          <span>Log today</span>
-        </Link>
+        signedIn ? (
+          <Link href="/log" className="btn-primary py-2 px-4 text-xs sm:text-sm">
+            <Plus className="w-4 h-4" strokeWidth={1.5} />
+            <span>Log today</span>
+          </Link>
+        ) : (
+          <Link href="/register" className="btn-primary py-2 px-4 text-xs sm:text-sm">
+            <UserPlus className="w-4 h-4" strokeWidth={1.5} />
+            <span>Create account</span>
+          </Link>
+        )
       }
     >
       <div className="space-y-6">
+        {!isLoading && !signedIn && (
+          <div className="card-dark border-[color:var(--hairline-strong)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-medium text-[var(--ink-primary)]">
+                Your private workspace starts empty
+              </h2>
+              <p className="text-xs leading-5 text-[var(--ink-secondary)] mt-1">
+                Create an account or sign in to track your own cycle, get personalized forecasts, and sync privately across devices.
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Link href="/login" className="btn-secondary py-2 px-4 text-xs sm:text-sm">
+                <LogIn className="w-4 h-4" strokeWidth={1.5} />
+                <span>Sign in</span>
+              </Link>
+              <Link href="/register" className="btn-primary py-2 px-4 text-xs sm:text-sm">
+                <span>Get started</span>
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {loadError && (
+          <div className="card-dark border-[color:var(--accent)] text-xs text-[var(--ink-secondary)]">
+            {loadError}
+          </div>
+        )}
+
         {/* Compact Metric Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {statCards.map((stat) => (
@@ -173,20 +231,26 @@ export default function DashboardPage() {
                     Cycle progress
                   </h2>
                   <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
-                    {phaseInfo.label} · Next expected period in{' '}
-                    <span className="font-mono tabular-nums text-[var(--ink-primary)]">
-                      {nextPeriod}
-                    </span>{' '}
-                    days
+                    {metrics ? (
+                      <>
+                        {metrics.phaseLabel} · Next expected period in{' '}
+                        <span className="font-mono tabular-nums text-[var(--ink-primary)]">
+                          {metrics.nextPeriod}
+                        </span>{' '}
+                        days
+                      </>
+                    ) : (
+                      'Add your last period start date in an account to compute predictions'
+                    )}
                   </p>
                 </div>
 
                 <span className="px-2.5 py-1 rounded-md text-xs font-mono tabular-nums bg-[var(--bg-raised)] border border-[color:var(--hairline-strong)] text-[var(--ink-primary)]">
-                  Day {cycleDay} / {cycleLength}
+                  {metrics ? `Day ${metrics.cycleDay} / ${metrics.cycleLength}` : 'No data yet'}
                 </span>
               </div>
 
-              {/* 28-segment Cycle Bar */}
+              {/* Cycle Bar */}
               <div>
                 <div
                   className="grid gap-1"
@@ -194,9 +258,9 @@ export default function DashboardPage() {
                 >
                   {Array.from({ length: cycleLength }).map((_, idx) => {
                     const dayNum = idx + 1
-                    const isCurrent = dayNum === cycleDay
-                    const isCompleted = dayNum < cycleDay
-                    const isPeriod = dayNum <= periodLength
+                    const isCurrent = metrics ? dayNum === metrics.cycleDay : false
+                    const isCompleted = metrics ? dayNum < metrics.cycleDay : false
+                    const isPeriod = metrics ? dayNum <= periodLength : false
                     return (
                       <div
                         key={dayNum}
@@ -217,7 +281,9 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center justify-between text-[11px] font-mono text-[var(--ink-muted)] mt-2">
                   <span>Period (Days 1–{periodLength})</span>
-                  <span>Ovulation (~Day {Math.floor(cycleLength / 2)})</span>
+                  <span>
+                    Ovulation (~Day {Math.max(periodLength + 1, cycleLength - 14)})
+                  </span>
                   <span>Day {cycleLength}</span>
                 </div>
               </div>
@@ -228,10 +294,10 @@ export default function DashboardPage() {
                   <span className="text-[var(--ink-primary)] font-medium">{formattedMood}</span>
                 </p>
                 <Link
-                  href="/log"
+                  href={signedIn ? '/log' : '/login'}
                   className="text-xs font-medium text-[var(--ink-primary)] hover:opacity-80 inline-flex items-center gap-1"
                 >
-                  <span>Open full daily log</span>
+                  <span>{signedIn ? 'Open full daily log' : 'Sign in to log'}</span>
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </Link>
               </div>
@@ -251,13 +317,15 @@ export default function DashboardPage() {
                 </Link>
               </div>
 
-              <CycleCalendar currentDate={currentDate} cycleData={cycleData} compact />
+              {today && (
+                <CycleCalendar currentDate={today} cycleData={calendarCycleData} compact />
+              )}
             </div>
           </div>
 
           {/* Right 5 Cols: Mood Tracker + Quick Links */}
           <div className="lg:col-span-5 space-y-6">
-            <MoodTracker currentMood={currentMood} onMoodChange={setCurrentMood} />
+            <MoodTracker currentMood={currentMood} onMoodChange={handleMoodChange} />
 
             <div className="card-dark p-0 overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[color:var(--hairline)]">
