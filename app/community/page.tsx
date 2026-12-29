@@ -1,96 +1,19 @@
 'use client'
 
-import { useState } from 'react'
-import { Check, Heart, MessageCircle, Plus, Search, Shield, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Heart, MessageCircle, Plus, Search, Shield, Trash2, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import AppShell from '@/components/AppShell'
-
-interface PostItem {
-  id: number
-  title: string
-  content: string
-  category: 'questions' | 'tips' | 'support'
-  author: string
-  isAnonymous: boolean
-  likes: number
-  comments: number
-  timeAgo: string
-  tags: string[]
-  isVerified: boolean
-}
-
-const initialPosts: PostItem[] = [
-  {
-    id: 1,
-    title: 'First time using a menstrual cup — practical tips',
-    content:
-      'I just switched to a menstrual cup this cycle and would love practical advice on folding techniques and sterilization.',
-    category: 'questions',
-    author: 'Anonymous Member',
-    isAnonymous: true,
-    likes: 24,
-    comments: 8,
-    timeAgo: '2h ago',
-    tags: ['menstrual cup', 'tips'],
-    isVerified: false,
-  },
-  {
-    id: 2,
-    title: 'Heat therapy and gentle yoga for period cramps',
-    content:
-      'Using a warm compress for twenty minutes alongside slow hip stretches noticeably eased day-one cramping.',
-    category: 'tips',
-    author: 'Wellness Advocate',
-    isAnonymous: false,
-    likes: 45,
-    comments: 12,
-    timeAgo: '5h ago',
-    tags: ['cramps', 'self-care'],
-    isVerified: true,
-  },
-  {
-    id: 3,
-    title: 'Navigating irregular cycle intervals',
-    content:
-      'My cycles have varied by a week over the last six months. Sharing how tracking sleep and stress helped before seeing a clinician.',
-    category: 'support',
-    author: 'Anonymous Member',
-    isAnonymous: true,
-    likes: 18,
-    comments: 15,
-    timeAgo: '1d ago',
-    tags: ['irregular cycles', 'support'],
-    isVerified: false,
-  },
-  {
-    id: 4,
-    title: 'Comparing reusable pads, cups, and period underwear',
-    content:
-      'Notes after a full year testing reusable options across heavy and light days, focusing on comfort and wash routines.',
-    category: 'tips',
-    author: 'Sustainability Lead',
-    isAnonymous: false,
-    likes: 67,
-    comments: 23,
-    timeAgo: '2d ago',
-    tags: ['sustainable', 'review'],
-    isVerified: true,
-  },
-  {
-    id: 5,
-    title: 'Preparing questions for a gynecologist visit',
-    content:
-      'Bringing exported cycle length and flow intensity notes made it much easier to explain severe pain clearly.',
-    category: 'questions',
-    author: 'Anonymous Member',
-    isAnonymous: true,
-    likes: 31,
-    comments: 19,
-    timeAgo: '3d ago',
-    tags: ['doctor', 'health'],
-    isVerified: false,
-  },
-]
+import {
+  CommunityPostItem,
+  createCommunityPost,
+  deleteCommunityPost,
+  fetchCommunityPosts,
+  hasAuthToken,
+  toggleCommunityPostLike,
+} from '@/lib/api'
+import { formatIsoDateMedium } from '@/lib/cycle'
 
 const tabs = [
   { id: 'all', label: 'All posts' },
@@ -102,73 +25,119 @@ const tabs = [
 export default function CommunityPage() {
   const [activeTab, setActiveTab] = useState<'all' | 'questions' | 'tips' | 'support'>('all')
   const [searchQuery, setSearchQuery] = useState('')
-  const [posts, setPosts] = useState<PostItem[]>(initialPosts)
+  const [posts, setPosts] = useState<CommunityPostItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [signedIn, setSignedIn] = useState(false)
   const [showCompose, setShowCompose] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newContent, setNewContent] = useState('')
   const [newCategory, setNewCategory] = useState<'questions' | 'tips' | 'support'>('questions')
   const [anonymous, setAnonymous] = useState(true)
+  const [isPublishing, setIsPublishing] = useState(false)
+
+  useEffect(() => {
+    setSignedIn(hasAuthToken())
+    setIsLoading(true)
+    fetchCommunityPosts(activeTab)
+      .then((res) => {
+        setPosts(res)
+        setLoadError(null)
+      })
+      .catch((err) => {
+        setLoadError(
+          err instanceof Error ? err.message : 'Unable to load community posts right now.'
+        )
+      })
+      .finally(() => setIsLoading(false))
+  }, [activeTab])
 
   const filteredPosts = posts.filter((post) => {
-    const matchesTab = activeTab === 'all' || post.category === activeTab
     const q = searchQuery.toLowerCase()
-    const matchesSearch =
-      !q ||
+    if (!q) return true
+    return (
       post.title.toLowerCase().includes(q) ||
       post.content.toLowerCase().includes(q) ||
       post.tags.some((t) => t.toLowerCase().includes(q))
-    return matchesTab && matchesSearch
+    )
   })
 
-  const toggleLike = (id: number) => {
-    setPosts((prev) =>
-      prev.map((post) => (post.id === id ? { ...post, likes: post.likes + 1 } : post))
-    )
-  }
-
-  const handlePublish = () => {
-    if (!newTitle.trim() || !newContent.trim()) {
-      toast.error('Enter both a title and message')
+  const handleToggleLike = async (id: string) => {
+    if (!signedIn) {
+      toast.error('Sign in to like posts')
       return
     }
-    const created: PostItem = {
-      id: Date.now(),
-      title: newTitle.trim(),
-      content: newContent.trim(),
-      category: newCategory,
-      author: anonymous ? 'Anonymous Member' : 'Community Member',
-      isAnonymous: anonymous,
-      likes: 0,
-      comments: 0,
-      timeAgo: 'Just now',
-      tags: [newCategory],
-      isVerified: false,
+    try {
+      const res = await toggleCommunityPostLike(id)
+      setPosts((prev) => prev.map((post) => (post.id === id ? res.post : post)))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not update like')
     }
-    setPosts((prev) => [created, ...prev])
-    setNewTitle('')
-    setNewContent('')
-    setShowCompose(false)
-    toast.success('Post added to feed')
+  }
+
+  const handleDeletePost = async (id: string) => {
+    try {
+      await deleteCommunityPost(id)
+      setPosts((prev) => prev.filter((post) => post.id !== id))
+      toast.success('Post deleted')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not delete post')
+    }
+  }
+
+  const handlePublish = async () => {
+    if (!signedIn) {
+      toast.error('Sign in to publish a post')
+      return
+    }
+    if (newTitle.trim().length < 3 || newContent.trim().length < 5) {
+      toast.error('Enter a title (3+ chars) and message (5+ chars)')
+      return
+    }
+    setIsPublishing(true)
+    try {
+      const res = await createCommunityPost({
+        title: newTitle.trim(),
+        content: newContent.trim(),
+        category: newCategory,
+        isAnonymous: anonymous,
+        tags: [newCategory],
+      })
+      setPosts((prev) => [res.post, ...prev])
+      setNewTitle('')
+      setNewContent('')
+      setShowCompose(false)
+      toast.success('Post published')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not publish post')
+    } finally {
+      setIsPublishing(false)
+    }
   }
 
   return (
     <AppShell
       title="Truth Circle"
-      subtitle="Moderated peer discussions with optional anonymous posting"
+      subtitle="Global peer discussions with true server-side anonymous posting"
       action={
-        <button
-          type="button"
-          onClick={() => setShowCompose(true)}
-          className="btn-primary py-2 px-4 text-xs sm:text-sm"
-        >
-          <Plus className="w-4 h-4" strokeWidth={1.5} />
-          <span>New post</span>
-        </button>
+        signedIn ? (
+          <button
+            type="button"
+            onClick={() => setShowCompose(true)}
+            className="btn-primary py-2 px-4 text-xs sm:text-sm"
+          >
+            <Plus className="w-4 h-4" strokeWidth={1.5} />
+            <span>New post</span>
+          </button>
+        ) : (
+          <Link href="/login" className="btn-primary py-2 px-4 text-xs sm:text-sm">
+            <span>Sign in to post</span>
+          </Link>
+        )
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-4">
-          {/* Controls */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search
@@ -177,7 +146,7 @@ export default function CommunityPage() {
               />
               <input
                 type="text"
-                placeholder="Search"
+                placeholder="Search discussions"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="input-surface pl-10"
@@ -202,76 +171,100 @@ export default function CommunityPage() {
             </div>
           </div>
 
-          {/* Posts Feed */}
-          <div className="space-y-3">
-            {filteredPosts.map((post) => (
-              <article key={post.id} className="card-dark p-5 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-[var(--bg-raised)] border border-[color:var(--hairline)] flex items-center justify-center text-xs font-mono text-[var(--ink-primary)] shrink-0">
-                      {post.isAnonymous ? 'A' : post.author.charAt(0)}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-medium text-[var(--ink-primary)] truncate">
+          {loadError ? (
+            <div className="card-dark border-[color:var(--accent)] p-6 text-xs text-[var(--ink-secondary)]">
+              {loadError}
+            </div>
+          ) : isLoading ? (
+            <div className="card-dark p-8 text-center text-sm text-[var(--ink-muted)]">
+              Loading community discussions...
+            </div>
+          ) : filteredPosts.length === 0 ? (
+            <div className="card-dark p-10 text-center space-y-2">
+              <p className="text-sm font-medium text-[var(--ink-primary)]">No discussions yet</p>
+              <p className="text-xs text-[var(--ink-muted)]">
+                Be the first member to ask a question or share a tip with the community.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredPosts.map((post) => (
+                <article key={post.id} className="card-dark p-5 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-[var(--bg-raised)] border border-[color:var(--hairline)] flex items-center justify-center text-xs font-mono text-[var(--ink-primary)] shrink-0">
+                        {post.isAnonymous ? 'A' : post.author.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-sm font-medium text-[var(--ink-primary)] truncate block">
                           {post.author}
                         </span>
-                        {post.isVerified && (
-                          <Check
-                            className="w-3.5 h-3.5 text-[var(--positive)] shrink-0"
-                            strokeWidth={1.75}
-                          />
-                        )}
+                        <p className="text-xs font-mono text-[var(--ink-muted)]">
+                          {formatIsoDateMedium(post.createdAt)}
+                        </p>
                       </div>
-                      <p className="text-xs font-mono text-[var(--ink-muted)]">{post.timeAgo}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-md bg-[var(--bg-raised)] border border-[color:var(--hairline)] text-xs text-[var(--ink-secondary)] capitalize">
+                        {post.category}
+                      </span>
+                      {post.isMine && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePost(post.id)}
+                          aria-label="Delete your post"
+                          className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--accent)] transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  <span className="px-2.5 py-0.5 rounded-md bg-[var(--bg-raised)] border border-[color:var(--hairline)] text-xs text-[var(--ink-secondary)] capitalize">
-                    {post.category}
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-base font-medium text-[var(--ink-primary)] mb-1">
-                    {post.title}
-                  </h3>
-                  <p className="text-sm leading-6 text-[var(--ink-secondary)]">{post.content}</p>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-[color:var(--hairline)]">
-                  <div className="flex items-center gap-4 text-xs text-[var(--ink-muted)] font-mono tabular-nums">
-                    <button
-                      type="button"
-                      onClick={() => toggleLike(post.id)}
-                      className="inline-flex items-center gap-1.5 hover:text-[var(--ink-primary)] transition-colors"
-                    >
-                      <Heart className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      <span>{post.likes}</span>
-                    </button>
-                    <span className="inline-flex items-center gap-1.5">
-                      <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      <span>{post.comments}</span>
-                    </span>
+                  <div>
+                    <h3 className="text-base font-medium text-[var(--ink-primary)] mb-1">
+                      {post.title}
+                    </h3>
+                    <p className="text-sm leading-6 text-[var(--ink-secondary)] whitespace-pre-line">
+                      {post.content}
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {post.tags.slice(0, 2).map((tag) => (
-                      <span
-                        key={tag}
-                        className="text-[11px] font-mono text-[var(--ink-muted)]"
+                  <div className="flex items-center justify-between pt-2 border-t border-[color:var(--hairline)]">
+                    <div className="flex items-center gap-4 text-xs text-[var(--ink-muted)] font-mono tabular-nums">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleLike(post.id)}
+                        className={`inline-flex items-center gap-1.5 transition-colors ${
+                          post.likedByMe
+                            ? 'text-[var(--accent)]'
+                            : 'hover:text-[var(--ink-primary)]'
+                        }`}
                       >
-                        #{tag}
+                        <Heart className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <span>{post.likes}</span>
+                      </button>
+                      <span className="inline-flex items-center gap-1.5">
+                        <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <span>{post.comments}</span>
                       </span>
-                    ))}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {post.tags.slice(0, 2).map((tag) => (
+                        <span key={tag} className="text-[11px] font-mono text-[var(--ink-muted)]">
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Right Guidelines Panel */}
         <aside className="lg:col-span-4 space-y-4">
           <div className="card-dark space-y-3">
             <div className="flex items-center gap-2">
@@ -281,7 +274,7 @@ export default function CommunityPage() {
               </h2>
             </div>
             <p className="text-xs leading-5 text-[var(--ink-secondary)]">
-              Be kind, respectful, and remember that everyone&apos;s experience is valid. Anonymous posting stays enabled by default for sensitive questions.
+              Be kind, respectful, and remember that everyone&apos;s experience is valid. When anonymous posting is enabled, your name and identity are stripped on the server before posts are returned.
             </p>
           </div>
         </aside>
@@ -349,8 +342,13 @@ export default function CommunityPage() {
               <span>Post anonymously</span>
             </label>
 
-            <button type="button" onClick={handlePublish} className="btn-primary w-full">
-              Publish post
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={isPublishing}
+              className="btn-primary w-full disabled:opacity-50"
+            >
+              {isPublishing ? 'Publishing...' : 'Publish post'}
             </button>
           </div>
         </div>

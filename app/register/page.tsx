@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import Logo from '@/components/Logo'
-import { ApiError, registerUser, saveStoredProfile } from '@/lib/api'
+import { registerUser, setAuthSession } from '@/lib/api'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -15,13 +15,19 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
   const [age, setAge] = useState('')
   const [weight, setWeight] = useState('')
+  const [cycleLength, setCycleLength] = useState('28')
+  const [periodLength, setPeriodLength] = useState('5')
   const [lastPeriodDate, setLastPeriodDate] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleRegister = async (event: FormEvent) => {
     event.preventDefault()
-    if (!name.trim() || !age || !weight || !lastPeriodDate) {
-      toast.error('Please complete name, age, weight, and last period date')
+    if (!name.trim() || !email.trim() || !password || !age || !weight || !lastPeriodDate) {
+      toast.error('Please fill in all required fields')
+      return
+    }
+    if (password.length < 8) {
+      toast.error('Password must be at least 8 characters long')
       return
     }
 
@@ -30,31 +36,22 @@ export default function RegisterPage() {
     try {
       const response = await registerUser({
         name: name.trim(),
-        email: email.trim() || undefined,
-        password: password || undefined,
+        email: email.trim().toLowerCase(),
+        password,
         age: Number(age),
         weight: Number(weight),
+        cycleLength: Number(cycleLength) || 28,
+        periodLength: Number(periodLength) || 5,
         lastPeriodDate,
       })
 
-      localStorage.setItem('token', response.token)
-      localStorage.setItem('user', JSON.stringify(response.user))
+      setAuthSession(response.token, response.user)
       toast.success('Account created')
       router.push('/dashboard')
-    } catch (error) {
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-        toast.error(error.message)
-        return
-      }
-      saveStoredProfile({
-        name: name.trim(),
-        email: email.trim() || null,
-        age: Number(age),
-        weight: Number(weight),
-        lastPeriodDate,
-      })
-      toast.success('Saved locally while database is offline')
-      router.push('/dashboard')
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to create account right now'
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
     }
@@ -75,10 +72,10 @@ export default function RegisterPage() {
         </div>
 
         <h1 className="text-2xl font-medium tracking-tight text-[var(--ink-primary)] mb-2">
-          Create account
+          Create your private account
         </h1>
         <p className="text-sm text-[var(--ink-secondary)] mb-6">
-          Set your baseline cycle dates to personalize day counts and period forecasts.
+          Your cycle data is isolated to your account and synced securely across devices.
         </p>
 
         <form onSubmit={handleRegister} className="space-y-4">
@@ -87,6 +84,8 @@ export default function RegisterPage() {
               Name
             </span>
             <input
+              required
+              autoComplete="name"
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Your name"
@@ -97,10 +96,12 @@ export default function RegisterPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block">
               <span className="text-xs font-medium text-[var(--ink-secondary)] block mb-1.5">
-                Email (optional)
+                Email
               </span>
               <input
                 type="email"
+                required
+                autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="name@example.com"
@@ -110,25 +111,31 @@ export default function RegisterPage() {
 
             <label className="block">
               <span className="text-xs font-medium text-[var(--ink-secondary)] block mb-1.5">
-                Password (optional)
+                Password
               </span>
               <input
                 type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Min 6 characters"
+                placeholder="Min 8 characters"
                 className="input-surface"
               />
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <label className="block">
               <span className="text-xs font-medium text-[var(--ink-secondary)] block mb-1.5">
                 Age
               </span>
               <input
                 type="number"
+                required
+                min={10}
+                max={100}
                 value={age}
                 onChange={(event) => setAge(event.target.value)}
                 placeholder="22"
@@ -142,9 +149,42 @@ export default function RegisterPage() {
               </span>
               <input
                 type="number"
+                required
+                min={20}
+                max={300}
                 value={weight}
                 onChange={(event) => setWeight(event.target.value)}
                 placeholder="58"
+                className="input-surface font-mono tabular-nums"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-xs font-medium text-[var(--ink-secondary)] block mb-1.5">
+                Cycle (days)
+              </span>
+              <input
+                type="number"
+                required
+                min={20}
+                max={45}
+                value={cycleLength}
+                onChange={(event) => setCycleLength(event.target.value)}
+                className="input-surface font-mono tabular-nums"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-xs font-medium text-[var(--ink-secondary)] block mb-1.5">
+                Period (days)
+              </span>
+              <input
+                type="number"
+                required
+                min={1}
+                max={12}
+                value={periodLength}
+                onChange={(event) => setPeriodLength(event.target.value)}
                 className="input-surface font-mono tabular-nums"
               />
             </label>
@@ -156,6 +196,7 @@ export default function RegisterPage() {
             </span>
             <input
               type="date"
+              required
               value={lastPeriodDate}
               onChange={(event) => setLastPeriodDate(event.target.value)}
               className="input-surface font-mono tabular-nums"
@@ -179,7 +220,7 @@ export default function RegisterPage() {
             </Link>
           </span>
           <Link href="/dashboard" className="hover:text-[var(--ink-primary)] transition-colors">
-            Skip for now
+            Back to overview
           </Link>
         </div>
       </div>

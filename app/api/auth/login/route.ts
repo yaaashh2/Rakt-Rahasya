@@ -11,27 +11,26 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const { email, password } = body
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const password = typeof body?.password === 'string' ? body.password : ''
 
-    if (!email) {
+    if (!email || !password) {
       outcome = 'validation_error'
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 })
+      return NextResponse.json({ error: 'Email and password are required.' }, { status: 400 })
     }
 
     await connectToDatabase()
 
     const user = await User.findOne({ email }).select('+password')
-    if (!user) {
+    if (!user || !user.password) {
       outcome = 'invalid_credentials'
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
+      return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 })
     }
 
-    if (user.password) {
-      const isMatch = password ? await bcrypt.compare(String(password), user.password) : false
-      if (!isMatch) {
-        outcome = 'invalid_credentials'
-        return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
-      }
+    const isMatch = await bcrypt.compare(password, user.password)
+    if (!isMatch) {
+      outcome = 'invalid_credentials'
+      return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 })
     }
 
     const token = signAuthToken({

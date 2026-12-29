@@ -60,7 +60,7 @@ const capabilities = [
     icon: Lock,
     title: 'Private by design',
     description:
-      'Run locally in the browser right away or connect an account for encrypted JWT sessions and anonymous community posting.',
+      'Every member gets an isolated account with encrypted JWT authentication, password hashing, and true server-side anonymous community posting.',
   },
   {
     icon: Users,
@@ -72,7 +72,7 @@ const capabilities = [
     icon: BookOpen,
     title: 'Health guides & helplines',
     description:
-      'Review plain-language articles on menstrual hygiene and access verified support numbers and clinics across India.',
+      'Review plain-language articles on menstrual hygiene and access verified global health guides and emergency support references.',
   },
 ]
 

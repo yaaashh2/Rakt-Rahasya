@@ -15,7 +15,7 @@ const onboardingSteps = [
       <div className="space-y-4 max-w-md mx-auto">
         <div className="bg-[var(--bg-raised)] border border-[color:var(--hairline)] rounded-xl p-6 text-left">
           <p className="text-sm leading-6 text-[var(--ink-secondary)]">
-            Track your periods, physical symptoms, and mood shifts at your own pace. All tracking tools work right away in your browser or with an optional synced account.
+            Track your periods, physical symptoms, and mood shifts at your own pace inside your own private, synced account from any device worldwide.
           </p>
         </div>
       </div>
@@ -117,15 +117,15 @@ export default function OnboardingPage() {
           </h1>
 
           <p className="text-sm text-[var(--ink-secondary)] mb-6">
-            Create an account to save cycle history to your backend or jump directly into your local dashboard.
+            Create your free account to track your cycle privately and access your records from any device worldwide.
           </p>
 
           <div className="space-y-3">
             <Link href="/register" className="btn-primary w-full">
               Create account
             </Link>
-            <Link href="/dashboard" className="btn-secondary w-full">
-              Continue to dashboard
+            <Link href="/login" className="btn-secondary w-full">
+              Sign in
             </Link>
           </div>
         </div>

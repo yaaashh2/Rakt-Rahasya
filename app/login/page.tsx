@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import Logo from '@/components/Logo'
-import { loginUser } from '@/lib/api'
+import { loginUser, setAuthSession } from '@/lib/api'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -16,17 +16,16 @@ export default function LoginPage() {
 
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault()
-    if (!email.trim()) {
-      toast.error('Please enter your email address')
+    if (!email.trim() || !password) {
+      toast.error('Please enter your email and password')
       return
     }
 
     setIsSubmitting(true)
 
     try {
-      const response = await loginUser({ email: email.trim(), password })
-      localStorage.setItem('token', response.token)
-      localStorage.setItem('user', JSON.stringify(response.user))
+      const response = await loginUser({ email: email.trim().toLowerCase(), password })
+      setAuthSession(response.token, response.user)
       toast.success('Signed in')
       router.push('/dashboard')
     } catch (error: unknown) {
@@ -56,7 +55,7 @@ export default function LoginPage() {
           Sign in to Rakt Rahasya
         </h1>
         <p className="text-sm text-[var(--ink-secondary)] mb-6">
-          Sync your cycle logs and personal settings with your backend database.
+          Access your private cycle logs, insights, and reminders from any device.
         </p>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -66,6 +65,8 @@ export default function LoginPage() {
             </span>
             <input
               type="email"
+              required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
@@ -79,6 +80,8 @@ export default function LoginPage() {
             </span>
             <input
               type="password"
+              required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
@@ -103,7 +106,7 @@ export default function LoginPage() {
             </Link>
           </span>
           <Link href="/dashboard" className="hover:text-[var(--ink-primary)] transition-colors">
-            Continue locally
+            Back to overview
           </Link>
         </div>
       </div>

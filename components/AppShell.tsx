@@ -18,7 +18,7 @@ import {
   LogIn,
 } from 'lucide-react'
 import Logo from '@/components/Logo'
-import { hasAuthToken } from '@/lib/api'
+import { getStoredUser, hasAuthToken } from '@/lib/api'
 
 interface AppShellProps {
   title: string
@@ -61,16 +61,9 @@ export default function AppShell({ title, subtitle, action, children }: AppShell
 
   useEffect(() => {
     setSignedIn(hasAuthToken())
-    try {
-      const raw = localStorage.getItem('user')
-      if (raw) {
-        const parsed = JSON.parse(raw)
-        if (parsed?.name) setUserName(parsed.name)
-      }
-    } catch {
-      // Ignore malformed localStorage state
-    }
-  }, [])
+    const stored = getStoredUser()
+    setUserName(stored?.name ?? null)
+  }, [pathname])
 
   const renderGroup = (
     heading: string,
@@ -149,8 +142,8 @@ export default function AppShell({ title, subtitle, action, children }: AppShell
               className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[color:var(--hairline)] hover:border-[color:var(--hairline-strong)] transition-colors duration-150"
             >
               <div>
-                <p className="text-sm font-medium text-[var(--ink-primary)]">Local session</p>
-                <p className="text-xs text-[var(--ink-muted)]">Sign in to sync data</p>
+                <p className="text-sm font-medium text-[var(--ink-primary)]">Not signed in</p>
+                <p className="text-xs text-[var(--ink-muted)]">Sign in to track your cycle</p>
               </div>
               <LogIn
                 className="w-4 h-4 shrink-0"

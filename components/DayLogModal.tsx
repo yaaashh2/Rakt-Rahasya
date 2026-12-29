@@ -4,19 +4,13 @@ import { useState } from 'react'
 import { Save, X } from 'lucide-react'
 import { format } from 'date-fns'
 import toast from 'react-hot-toast'
-import { syncOrSaveCycleLog } from '@/lib/api'
+import { CycleLogEntry, saveCycleLog } from '@/lib/api'
+import { todayLocalDateString } from '@/lib/cycle'
 
 interface DayLogModalProps {
   date: Date
   onClose: () => void
-  onComplete: (data: {
-    date: Date
-    flowIntensity: 'light' | 'medium' | 'heavy' | null
-    symptoms: string[]
-    mood: string
-    notes: string
-    selfCare: string[]
-  }) => void
+  onComplete: (savedLog?: CycleLogEntry) => void
 }
 
 const symptomOptions = [
@@ -79,25 +73,19 @@ export default function DayLogModal({ date, onClose, onComplete }: DayLogModalPr
     setIsSubmitting(true)
 
     try {
-      const result = await syncOrSaveCycleLog({
-        date: date.toISOString(),
-        flowIntensity,
-        symptoms,
-        mood: mood || 'calm',
-        notes,
-        selfCare,
-      }).catch(() => ({ synced: false }))
-
-      toast.success(result.synced ? 'Saved to account' : 'Saved locally')
-
-      onComplete({
-        date,
+      const result = await saveCycleLog({
+        date: `${todayLocalDateString(date)}T12:00:00Z`,
         flowIntensity,
         symptoms,
         mood: mood || 'calm',
         notes,
         selfCare,
       })
+
+      toast.success('Saved to your account')
+      onComplete(result.log)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to save entry right now')
     } finally {
       setIsSubmitting(false)
     }
