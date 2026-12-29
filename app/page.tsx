@@ -108,14 +108,14 @@ export default function HomePage() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/login"
-              className="text-sm text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] px-2 py-1.5 transition-colors"
+              className="text-xs sm:text-sm text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] px-2 py-1.5 transition-colors whitespace-nowrap"
             >
               Sign in
             </Link>
-            <Link href="/register" className="btn-secondary py-2 px-4 text-xs sm:text-sm">
+            <Link href="/register" className="btn-secondary py-2 px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap">
               Create account
             </Link>
           </div>
@@ -132,7 +132,7 @@ export default function HomePage() {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6 space-y-6"
           >
-            <h1 className="font-serif text-5xl sm:text-6xl lg:text-[64px] leading-[1.03] tracking-[-0.03em] font-normal text-[var(--ink-primary)]">
+            <h1 className="font-serif text-4xl sm:text-6xl lg:text-[64px] leading-[1.06] sm:leading-[1.03] tracking-[-0.03em] font-normal text-[var(--ink-primary)]">
               Track your cycle without the noise
             </h1>
 
@@ -158,8 +158,8 @@ export default function HomePage() {
             transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-6"
           >
-            <div className="bg-[var(--bg-landing-card)] border border-[color:var(--hairline-strong)] rounded-2xl p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-[color:var(--hairline)]">
+            <div className="bg-[var(--bg-landing-card)] border border-[color:var(--hairline-strong)] rounded-2xl p-4 sm:p-8 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-[color:var(--hairline)]">
                 <div>
                   <p className="text-sm font-medium text-[var(--ink-primary)]">
                     Cycle phase guide
@@ -169,13 +169,13 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1 bg-[var(--bg-landing-raised)] p-1 rounded-lg border border-[color:var(--hairline)]">
+                <div className="flex items-center gap-1 overflow-x-auto max-w-full bg-[var(--bg-landing-raised)] p-1 rounded-lg border border-[color:var(--hairline)]">
                   {cyclePhases.map((phase) => (
                     <button
                       key={phase.id}
                       type="button"
                       onClick={() => setSelectedPhaseId(phase.id)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors duration-150 ${
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
                         selectedPhaseId === phase.id
                           ? 'bg-[var(--bg-landing-card)] text-[var(--ink-primary)] border border-[color:var(--hairline-strong)]'
                           : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] border border-transparent'

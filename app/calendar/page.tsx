@@ -118,23 +118,23 @@ export default function CalendarPage() {
       }
     >
       <div className="space-y-6">
-        <div className="grid grid-cols-3 gap-4">
-          <div className="card-dark p-5">
-            <p className="text-xs text-[var(--ink-muted)] mb-1.5">Current day</p>
-            <p className="text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="card-dark p-3.5 sm:p-5">
+            <p className="text-[11px] sm:text-xs text-[var(--ink-muted)] mb-1">Current day</p>
+            <p className="text-xl sm:text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
               {metrics ? metrics.cycleDay : '—'}
             </p>
           </div>
-          <div className="card-dark p-5">
-            <p className="text-xs text-[var(--ink-muted)] mb-1.5">Cycle length</p>
-            <p className="text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
-              {metrics ? `${metrics.cycleLength} days` : '—'}
+          <div className="card-dark p-3.5 sm:p-5">
+            <p className="text-[11px] sm:text-xs text-[var(--ink-muted)] mb-1">Cycle length</p>
+            <p className="text-xl sm:text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
+              {metrics ? `${metrics.cycleLength}d` : '—'}
             </p>
           </div>
-          <div className="card-dark p-5">
-            <p className="text-xs text-[var(--ink-muted)] mb-1.5">Days to period</p>
-            <p className="text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
-              {metrics ? metrics.nextPeriod : '—'}
+          <div className="card-dark p-3.5 sm:p-5">
+            <p className="text-[11px] sm:text-xs text-[var(--ink-muted)] mb-1">Next period</p>
+            <p className="text-xl sm:text-2xl font-medium font-mono tabular-nums text-[var(--ink-primary)]">
+              {metrics ? `${metrics.nextPeriod}d` : '—'}
             </p>
           </div>
         </div>
