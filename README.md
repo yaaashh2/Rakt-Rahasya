@@ -146,5 +146,4 @@ Rakt-Rahasya/
 
 ---
 
-Built by [Yash Chauhan](https://github.com/yaaashh2).  
-UI redesign guided by **unslop** by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), licensed under CC BY 4.0.
+Built by [Yash Chauhan](https://github.com/yaaashh2).
