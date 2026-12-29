@@ -204,9 +204,9 @@ export default function DashboardPage() {
         )}
 
         {/* Compact Metric Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {statCards.map((stat) => (
-            <div key={stat.label} className="card-dark p-5">
+            <div key={stat.label} className="card-dark p-4 sm:p-5">
               <p className="text-xs text-[var(--ink-muted)] mb-2">{stat.label}</p>
               <p
                 className={`text-2xl sm:text-3xl font-medium text-[var(--ink-primary)] ${
@@ -279,7 +279,7 @@ export default function DashboardPage() {
                     )
                   })}
                 </div>
-                <div className="flex items-center justify-between text-[11px] font-mono text-[var(--ink-muted)] mt-2">
+                <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono text-[var(--ink-muted)] mt-2">
                   <span>Period (Days 1–{periodLength})</span>
                   <span>
                     Ovulation (~Day {Math.max(periodLength + 1, cycleLength - 14)})

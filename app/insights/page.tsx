@@ -76,8 +76,9 @@ export default function InsightsPage() {
     <AppShell
       title="Cycle insights"
       subtitle="Pattern summaries and forecasts calculated from your own logged entries"
-      action={
-        <div className="flex items-center gap-1 bg-[var(--bg-raised)] border border-[color:var(--hairline)] p-1 rounded-lg">
+    >
+      <div className="space-y-6">
+        <div className="flex items-center gap-1 overflow-x-auto max-w-full w-full sm:w-fit bg-[var(--bg-raised)] border border-[color:var(--hairline)] p-1 rounded-lg">
           {tabs.map((tab) => {
             const Icon = tab.icon
             const active = activeTab === tab.id
@@ -86,21 +87,20 @@ export default function InsightsPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 ${
+                className={`flex-1 sm:flex-initial justify-center px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors duration-150 ${
                   active
                     ? 'bg-[var(--bg-card)] text-[var(--ink-primary)] border border-[color:var(--hairline-strong)]'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] border border-transparent'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                 <span>{tab.label}</span>
               </button>
             )
           })}
         </div>
-      }
-    >
-      {!isLoading && !signedIn ? (
+
+        {!isLoading && !signedIn ? (
         <div className="card-dark p-8 text-center space-y-4 max-w-lg mx-auto">
           <h2 className="text-base font-medium text-[var(--ink-primary)]">
             Sign in to view your insights
@@ -404,6 +404,7 @@ export default function InsightsPage() {
           )}
         </>
       )}
+      </div>
     </AppShell>
   )
 }

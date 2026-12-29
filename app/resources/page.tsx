@@ -149,7 +149,7 @@ export default function ResourcesPage() {
             />
           </div>
 
-          <div className="flex items-center gap-1 overflow-x-auto bg-[var(--bg-card)] border border-[color:var(--hairline)] p-1 rounded-lg">
+          <div className="flex items-center gap-1 overflow-x-auto max-w-full min-w-0 bg-[var(--bg-card)] border border-[color:var(--hairline)] p-1 rounded-lg">
             {categories.map((category) => (
               <button
                 key={category.id}

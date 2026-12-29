@@ -131,22 +131,22 @@ export default function RemindersPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-3 gap-4">
-            <div className="card-dark p-5">
-              <p className="text-xs text-[var(--ink-muted)] mb-1">Active</p>
-              <p className="text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div className="card-dark p-3.5 sm:p-5">
+              <p className="text-[11px] sm:text-xs text-[var(--ink-muted)] mb-1">Active</p>
+              <p className="text-xl sm:text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
                 {reminders.filter((r) => r.isActive).length}
               </p>
             </div>
-            <div className="card-dark p-5">
-              <p className="text-xs text-[var(--ink-muted)] mb-1">Daily</p>
-              <p className="text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+            <div className="card-dark p-3.5 sm:p-5">
+              <p className="text-[11px] sm:text-xs text-[var(--ink-muted)] mb-1">Daily</p>
+              <p className="text-xl sm:text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
                 {reminders.filter((r) => r.frequency === 'Daily').length}
               </p>
             </div>
-            <div className="card-dark p-5">
-              <p className="text-xs text-[var(--ink-muted)] mb-1">Monthly</p>
-              <p className="text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
+            <div className="card-dark p-3.5 sm:p-5">
+              <p className="text-[11px] sm:text-xs text-[var(--ink-muted)] mb-1">Monthly</p>
+              <p className="text-xl sm:text-2xl font-mono tabular-nums font-medium text-[var(--ink-primary)]">
                 {reminders.filter((r) => r.frequency === 'Monthly').length}
               </p>
             </div>

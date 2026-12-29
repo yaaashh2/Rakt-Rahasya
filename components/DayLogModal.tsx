@@ -97,7 +97,7 @@ export default function DayLogModal({ date, onClose, onComplete }: DayLogModalPr
       onClick={onClose}
     >
       <div
-        className="bg-[var(--bg-card)] border border-[color:var(--hairline-strong)] rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-6"
+        className="bg-[var(--bg-card)] border border-[color:var(--hairline-strong)] rounded-2xl p-4 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-5 sm:space-y-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-[color:var(--hairline)]">
@@ -119,7 +119,7 @@ export default function DayLogModal({ date, onClose, onComplete }: DayLogModalPr
 
         <div>
           <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2.5">Flow intensity</p>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {(
               [
                 { value: 'light', label: 'Light', description: 'Spotting or light' },
@@ -146,7 +146,7 @@ export default function DayLogModal({ date, onClose, onComplete }: DayLogModalPr
 
         <div>
           <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2.5">Mood</p>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {moodOptions.map((option) => (
               <button
                 key={option.id}
@@ -166,7 +166,7 @@ export default function DayLogModal({ date, onClose, onComplete }: DayLogModalPr
 
         <div>
           <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2.5">Symptoms</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {symptomOptions.map((symptom) => (
               <button
                 key={symptom}
@@ -186,7 +186,7 @@ export default function DayLogModal({ date, onClose, onComplete }: DayLogModalPr
 
         <div>
           <p className="text-xs font-medium text-[var(--ink-secondary)] mb-2.5">Self-care</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {selfCareOptions.map((activity) => (
               <button
                 key={activity}
