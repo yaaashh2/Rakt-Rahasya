@@ -2,6 +2,8 @@
 
 **Private menstrual cycle tracking, insights, and health awareness.**
 
+**Live App:** [https://rakt-rahasya.vercel.app](https://rakt-rahasya.vercel.app)
+
 A dark-first (with light theme support) menstrual cycle companion built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, and an **Express + MongoDB** REST API.
 
 ---
